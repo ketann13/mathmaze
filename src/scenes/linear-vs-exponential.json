@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "linear-vs-exponential",
+  "title": "Why exponential beats everything",
+  "level": "highschool",
+  "block": {
+    "type": "growth-compare",
+    "props": { "curves": ["n", "n2", "exp"], "nMax": 50, "nStart": 1 }
+  },
+  "predict": {
+    "question": "At n = 30, which needs more steps: n² or 2ⁿ?",
+    "options": ["n²", "2ⁿ", "About the same"],
+    "correctIndex": 1,
+    "ifRight": "Yes! At n = 30, 2ⁿ needs about a billion steps. n² needs just 900.",
+    "ifWrong": "Surprise: at n = 30, 2ⁿ needs about a billion steps. n² needs just 900."
+  },
+  "beats": [
+    {
+      "caption": "For tiny n, they all look the same. You'd think it doesn't matter.",
+      "actions": [{ "kind": "setParam", "param": "n", "to": 4, "durationMs": 1500 }]
+    },
+    {
+      "caption": "Around n = 5, 2ⁿ passes n². By n = 12 it's already 28× bigger.",
+      "actions": [
+        { "kind": "highlight", "target": "exp" },
+        { "kind": "setParam", "param": "n", "to": 12, "durationMs": 2000 }
+      ]
+    },
+    {
+      "caption": "n = 25: 2ⁿ needs 33 million steps. n needs 25.",
+      "actions": [{ "kind": "setParam", "param": "n", "to": 25, "durationMs": 2000 }]
+    },
+    {
+      "caption": "n = 40: at a billion steps a second, 2ⁿ takes about 18 minutes. n takes 40 nanoseconds.",
+      "actions": [
+        { "kind": "highlight", "target": "exp" },
+        { "kind": "setParam", "param": "n", "to": 40, "durationMs": 2000 }
+      ]
+    },
+    {
+      "caption": "n = 50: 2ⁿ takes 13 days. Add 1 to n and the work doubles. That's exponential.",
+      "actions": [{ "kind": "setParam", "param": "n", "to": 50, "durationMs": 1800 }]
+    }
+  ],
+  "freePlay": { "unlockedParams": ["n", "logScale"], "allowCustomExpression": false }
+}

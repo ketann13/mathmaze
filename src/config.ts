@@ -15,6 +15,7 @@ export const colors = {
   muted: "#9aa3ab",
   line: "#2c343d",
   blue: "#58c4dd",
+  lightBlue: "#8fb8ff",
   green: "#83c167",
   yellow: "#f4d35e",
   red: "#fc6255",

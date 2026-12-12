@@ -9,6 +9,7 @@
   --muted: #9aa3ab;
   --line: #2c343d;
   --blue: #58c4dd;
+  --light-blue: #8fb8ff;
   --green: #83c167;
   --yellow: #f4d35e;
   --red: #fc6255;
@@ -26,6 +27,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-blue: var(--blue);
+  --color-light-blue: var(--light-blue);
   --color-green: var(--green);
   --color-yellow: var(--yellow);
   --color-red: var(--red);
@@ -35,6 +37,62 @@
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --animate-fade-in: fade-in 450ms ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Range slider: 44px tall hit area, thin track, yellow fill + thumb. Set --fill (0–100%) inline. */
+.slider {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--yellow) var(--fill, 0%), var(--line) var(--fill, 0%));
+}
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--yellow) var(--fill, 0%), var(--line) var(--fill, 0%));
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -9px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--yellow);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--yellow);
+}
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--yellow);
+  border: 3px solid var(--bg);
+}
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 45%, transparent);
 }
 
 body {

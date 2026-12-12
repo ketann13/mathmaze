@@ -1,10 +1,9 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import { safeCompile, safeEvaluate } from "./safe.ts";
+import { assert, test } from "vitest";
+import { safeCompile, safeEvaluate } from "./safe";
 
 test("evaluates normal maths with implicit multiplication", () => {
-  assert.equal(safeEvaluate("x^2 + 3x", { x: 2 }), 10);
-  assert.equal(safeCompile("x^2 + 3x").evaluate({ x: -1 }), -2);
+  assert.strictEqual(safeEvaluate("x^2 + 3x", { x: 2 }), 10);
+  assert.strictEqual(safeCompile("x^2 + 3x").evaluate({ x: -1 }), -2);
 });
 
 test("blocks import() inside expressions", () => {

@@ -29,24 +29,46 @@ The app name is a placeholder ("MathViz") and lives only in `APP_NAME` in `src/c
 
 `growth-compare`, `function-plotter`, `number-line`, `fraction-bars`, `vectors-2d`, `matrix-transform`, `unit-circle`, `geometry-construct`, `riemann-area`, `sequence-series`, `probability-sim`, `limit-zoom`.
 
-The list lives in `BLOCK_NAMES` (`src/blocks/index.ts`). Every block:
+Built so far: `growth-compare`. Every block:
 
 - has typed props defined by a Zod schema;
-- has its own built-in controls;
+- declares its params (the player renders their controls in free play);
 - can be driven by guided beats: highlight something, animate a parameter from A to B, show a caption.
+
+### Block contract (`src/blocks/types.ts`)
+
+A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `params(props)` (id, label, kind number/boolean, min, max, step, default), `targets(props)` (highlightable ids), `Component`, optional `Panel`, optional `supportsCustomExpression`.
+
+- **Blocks never own param state.** The player owns it and passes `{ props, params, highlighted, mode }` down. That's what lets beats animate any block the same way.
+- `params` and `targets` are functions of props, because ranges depend on them (n: 1..nMax).
+- During a tween, number params arrive fractional (n = 7.3). Draw them smoothly; round wherever a whole number is shown.
+- Register a new block in `src/blocks/registry.ts` (both `BLOCKS` and `blockSpecSchema`). The player and validator must never contain block-specific code.
+- Pure maths goes in its own file next to the block (e.g. `growth.ts`), with unit tests.
+
+### Scene spec (`src/engine/spec`)
+
+- `validateScene(json)` → `{ ok: true, scene } | { ok: false, errors }`. Zod first, then semantic checks against the block (param exists, value in range and on its step, highlight target declared, `correctIndex` in range, unlocked params exist).
+- Error strings are plain and specific ("beat 2, action 1: param 'm' does not exist on growth-compare; valid: n, logScale"). The LLM retry feeds them back, so keep them that way.
+- Beat actions run in order. A `highlight` lasts until the beat ends. Each beat starts from the params after all earlier beats (`paramsAtBeatStart`), so Back, Replay and skipping are deterministic.
+
+### Handmade scenes (`src/scenes`)
+
+JSON files plus `index.ts` (keywords, an example question, and `matchScene`, a temporary keyword matcher until the LLM lands). Every scene is validated in `scenes.test.ts`, and the numbers its captions state are checked there against our own maths.
 
 ## Folder structure
 
 ```
 src/app              routes (App Router)
-src/blocks/<name>    one folder per block: Block.tsx, schema.ts, index.ts
-src/blocks/index.ts  block registry (names → block)
+src/blocks/types.ts  block contract
+src/blocks/registry.ts  the one place blocks are registered
+src/blocks/<name>    one folder per block: Block.tsx, Panel.tsx, schema.ts, index.ts, maths + tests
+src/scenes           handmade scene JSON + matcher
 src/components       shared UI that is not a block (search form, hero graph)
 src/engine/spec      scene spec schema + validator
-src/engine/player    predict → beats → free play runner
+src/engine/player    predict → beats → free play runner (Player.tsx, pure timeline.ts)
 src/lib/math         restricted math.js instance + helpers
 src/lib/llm          question → spec (added later)
-src/lib/hooks        small client hooks (e.g. reduced motion)
+src/lib/hooks        small client hooks (reduced motion, element size)
 src/config.ts        app name, theme tokens, example questions
 ```
 
@@ -63,6 +85,7 @@ Dark, 3Blue1Brown-inspired.
 | muted | `#9aa3ab` | secondary text |
 | line | `#2c343d` | borders, grid lines |
 | blue | `#58c4dd` | curve |
+| lightBlue | `#8fb8ff` | curve (n log n) |
 | green | `#83c167` | curve |
 | yellow | `#f4d35e` | **primary action**, curve |
 | red | `#fc6255` | curve, errors |
@@ -84,11 +107,10 @@ Auth, database, payments, streaks, course paths, native mobile app.
 pnpm dev      # dev server
 pnpm build    # production build
 pnpm lint     # ESLint
-pnpm test     # unit tests (Node's built-in runner, *.test.ts)
+pnpm test     # unit tests (Vitest, src/**/*.test.ts)
 ```
 
 ## Stack notes
 
 - Next.js 16 App Router with `cacheComponents` on: anything reading `searchParams` must sit inside `<Suspense>` so the rest of the page stays in the static shell.
 - Tailwind 4 has no `tailwind.config` file; the theme is the `@theme` block in `globals.css`.
-- Tests use `node --test` with Node's built-in TypeScript type stripping, so test files import with the `.ts` extension.

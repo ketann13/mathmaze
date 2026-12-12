@@ -1,0 +1,37 @@
+/**
+ * The one place blocks are registered. Adding a block = add it to BLOCKS and to blockSpecSchema.
+ * Planned (not built yet): function-plotter, number-line, fraction-bars, vectors-2d,
+ * matrix-transform, unit-circle, geometry-construct, riemann-area, sequence-series,
+ * probability-sim, limit-zoom.
+ */
+import { z } from "zod";
+import { growthCompare } from "./growth-compare";
+import type { AnyBlockDefinition, BlockDefinition } from "./types";
+
+export const BLOCKS = {
+  "growth-compare": growthCompare,
+} as const;
+
+export type BlockType = keyof typeof BLOCKS;
+export const BLOCK_TYPES = Object.keys(BLOCKS) as BlockType[];
+
+function blockEntry<T extends BlockType, P>(type: T, def: BlockDefinition<P>) {
+  return z.object({ type: z.literal(type), props: def.propsSchema });
+}
+
+/** `block` field of a scene: a discriminated union on `type`, props checked by that block's schema. */
+export const blockSpecSchema = z.discriminatedUnion(
+  "type",
+  [blockEntry("growth-compare", growthCompare)],
+  {
+    error: (issue) =>
+      issue.code === "invalid_union"
+        ? `unknown block type ${JSON.stringify((issue.input as { type?: unknown } | undefined)?.type)}; valid: ${BLOCK_TYPES.join(", ")}`
+        : undefined,
+  },
+);
+
+/** Look a block up with its props type erased (the player and validator are generic). */
+export function getBlock(type: string): AnyBlockDefinition | undefined {
+  return (BLOCKS as Record<string, unknown>)[type] as AnyBlockDefinition | undefined;
+}
