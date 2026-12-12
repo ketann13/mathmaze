@@ -6,6 +6,7 @@ import { validateScene, type Scene } from "@/engine/spec";
 import addingVectors from "./adding-vectors.json";
 import linearVsExponential from "./linear-vs-exponential.json";
 import mergeVsBubbleSort from "./merge-vs-bubble-sort.json";
+import unitCircleAndSine from "./unit-circle-and-sine.json";
 import whatIsADerivative from "./what-is-a-derivative.json";
 
 export type HandmadeScene = {
@@ -57,6 +58,23 @@ export const HANDMADE_SCENES: HandmadeScene[] = [
       "head to tail",
       "resultant",
       "displacement",
+    ],
+  },
+  {
+    spec: unitCircleAndSine,
+    example: "unit circle and sine",
+    keywords: [
+      "unit circle",
+      "sine",
+      "sin",
+      "cosine",
+      "cos",
+      "trig",
+      "trigonometry",
+      "circle",
+      "sine wave",
+      "radian",
+      "radians",
     ],
   },
 ];

@@ -1,18 +1,20 @@
 /**
  * The one place blocks are registered. Adding a block = add it to BLOCKS and to blockSpecSchema.
- * Planned (not built yet): number-line, fraction-bars, matrix-transform, unit-circle,
+ * Planned (not built yet): number-line, fraction-bars, matrix-transform,
  * geometry-construct, riemann-area, sequence-series, probability-sim, limit-zoom.
  */
 import { z } from "zod";
 import { functionPlotter } from "./function-plotter";
 import { growthCompare } from "./growth-compare";
 import type { AnyBlockDefinition, BlockDefinition } from "./types";
+import { unitCircle } from "./unit-circle";
 import { vectors2d } from "./vectors-2d";
 
 export const BLOCKS = {
   "growth-compare": growthCompare,
   "function-plotter": functionPlotter,
   "vectors-2d": vectors2d,
+  "unit-circle": unitCircle,
 } as const;
 
 export type BlockType = keyof typeof BLOCKS;
@@ -29,6 +31,7 @@ export const blockSpecSchema = z.discriminatedUnion(
     blockEntry("growth-compare", growthCompare),
     blockEntry("function-plotter", functionPlotter),
     blockEntry("vectors-2d", vectors2d),
+    blockEntry("unit-circle", unitCircle),
   ],
   {
     error: (issue) =>

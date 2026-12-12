@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { formatTime, steps } from "@/blocks/growth-compare/growth";
 import { secantSlope, tangentSlope } from "@/blocks/function-plotter/plotter";
+import { pointAt } from "@/blocks/unit-circle/circle";
 import { add, type V } from "@/blocks/vectors-2d/vectors";
 import { validateScene, type Scene } from "@/engine/spec";
 import { makeRealFunction } from "@/lib/math/fn";
@@ -47,6 +48,8 @@ describe("matchScene", () => {
     expect(matchScene("Why is Merge Sort faster than bubble sort?")?.id).toBe("merge-vs-bubble-sort");
     expect(matchScene("what is a derivative")?.id).toBe("what-is-a-derivative");
     expect(matchScene("how do you add two vectors tip to tail")?.id).toBe("adding-vectors");
+    expect(matchScene("unit circle and sine")?.id).toBe("unit-circle-and-sine");
+    expect(matchScene("Why does sin(x) look like a wave?")?.id).toBe("unit-circle-and-sine");
   });
 
   test("returns null when nothing matches", () => {
@@ -107,6 +110,19 @@ const CAPTION_NUMBERS: Record<string, (s: Scene) => number[][]> = {
     const { a, b } = s.block.props as { a: V; b: V };
     const sum = add(a, b);
     return [[a[0], a[1]], [b[0], b[1]], [], [sum[0], sum[1]]];
+  },
+
+  "unit-circle-and-sine": (s) => {
+    const theta = (beat: number) => target(s, beat, "theta");
+    // The point's height at that beat's angle, as the caption rounds it (+ 0 turns −0 into 0).
+    const height = (beat: number) => round(pointAt(theta(beat))[1], 1) + 0;
+    return [
+      [theta(0), height(0), theta(0)],
+      [theta(1), theta(1), height(1)],
+      [theta(2), height(2)],
+      [theta(3), height(3)],
+      [],
+    ];
   },
 };
 

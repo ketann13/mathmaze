@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "unit-circle-and-sine",
+  "title": "Where does the sine wave come from?",
+  "level": "highschool",
+  "block": {
+    "type": "unit-circle",
+    "props": { "showWave": true, "angleUnit": "deg", "thetaStart": 0 }
+  },
+  "predict": {
+    "question": "As the point goes once around the circle, how high does its height ever get?",
+    "options": ["0.5", "1", "2"],
+    "correctIndex": 1,
+    "ifRight": "Yes! The circle's radius is 1, so the height can't go past 1.",
+    "ifWrong": "Not quite. Watch the point's height as it goes around."
+  },
+  "beats": [
+    {
+      "caption": "At 30°, the point's height is 0.5. That height is sin 30°.",
+      "actions": [
+        { "kind": "highlight", "target": "sin" },
+        { "kind": "setParam", "param": "theta", "to": 30, "durationMs": 1200 }
+      ]
+    },
+    {
+      "caption": "At 90°, it's at the top: sin 90° = 1. Never higher.",
+      "actions": [
+        { "kind": "highlight", "target": "sin" },
+        { "kind": "setParam", "param": "theta", "to": 90, "durationMs": 1200 }
+      ]
+    },
+    {
+      "caption": "At 180°, the height is back to 0.",
+      "actions": [
+        { "kind": "highlight", "target": "point" },
+        { "kind": "setParam", "param": "theta", "to": 180, "durationMs": 1400 }
+      ]
+    },
+    {
+      "caption": "At 270°, the bottom: −1.",
+      "actions": [
+        { "kind": "highlight", "target": "point" },
+        { "kind": "setParam", "param": "theta", "to": 270, "durationMs": 1400 }
+      ]
+    },
+    {
+      "caption": "One full turn draws one full wave. The sine wave is just this point's height, unrolled over time.",
+      "actions": [
+        { "kind": "highlight", "target": "wave" },
+        { "kind": "setParam", "param": "theta", "to": 360, "durationMs": 1400 }
+      ]
+    }
+  ],
+  "freePlay": { "unlockedParams": ["theta"], "allowCustomExpression": false }
+}
