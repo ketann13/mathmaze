@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "adding-vectors",
+  "title": "How do you add vectors?",
+  "level": "highschool",
+  "block": {
+    "type": "vectors-2d",
+    "props": {
+      "a": [3, 1],
+      "b": [1, 2],
+      "grid": { "x": [-1, 5], "y": [-1, 4] },
+      "show": { "sum": false, "tipToTail": false }
+    }
+  },
+  "predict": {
+    "question": "a = (3, 1) and b = (1, 2). Where does a + b end up?",
+    "options": ["(4, 3)", "(3, 2)", "(2, 3)"],
+    "correctIndex": 0,
+    "ifRight": "Yes! Let's see why it works.",
+    "ifWrong": "Not quite. Watch where the arrows lead."
+  },
+  "beats": [
+    {
+      "caption": "Vector a moves 3 right and 1 up.",
+      "actions": [{ "kind": "highlight", "target": "a" }]
+    },
+    {
+      "caption": "Vector b moves 1 right and 2 up.",
+      "actions": [{ "kind": "highlight", "target": "b" }]
+    },
+    {
+      "caption": "Slide b so it starts where a ends.",
+      "actions": [
+        { "kind": "highlight", "target": "b" },
+        { "kind": "setParam", "param": "t", "to": 1, "durationMs": 1600 }
+      ]
+    },
+    {
+      "caption": "Now go from the start to the final tip. That's a + b = (4, 3): just add the parts.",
+      "actions": [
+        { "kind": "setParam", "param": "showSum", "to": true },
+        { "kind": "highlight", "target": "sum" }
+      ]
+    }
+  ],
+  "freePlay": { "unlockedParams": ["ax", "ay", "bx", "by"], "allowCustomExpression": false }
+}

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { formatTime, steps } from "@/blocks/growth-compare/growth";
 import { secantSlope, tangentSlope } from "@/blocks/function-plotter/plotter";
+import { add, type V } from "@/blocks/vectors-2d/vectors";
 import { validateScene, type Scene } from "@/engine/spec";
 import { makeRealFunction } from "@/lib/math/fn";
 import { HANDMADE_SCENES, matchScene } from ".";
@@ -45,6 +46,7 @@ describe("matchScene", () => {
     expect(matchScene("linear vs exponential time complexity")?.id).toBe("linear-vs-exponential");
     expect(matchScene("Why is Merge Sort faster than bubble sort?")?.id).toBe("merge-vs-bubble-sort");
     expect(matchScene("what is a derivative")?.id).toBe("what-is-a-derivative");
+    expect(matchScene("how do you add two vectors tip to tail")?.id).toBe("adding-vectors");
   });
 
   test("returns null when nothing matches", () => {
@@ -99,6 +101,12 @@ const CAPTION_NUMBERS: Record<string, (s: Scene) => number[][]> = {
     const slope = (beat: number) => round(secantSlope(r.f, x0, target(s, beat, "h")), 3);
     const derivative = round(tangentSlope(r.f, x0), 3);
     return [[slope(0)], [slope(1)], [slope(2)], [slope(3), derivative], [derivative, x0]];
+  },
+
+  "adding-vectors": (s) => {
+    const { a, b } = s.block.props as { a: V; b: V };
+    const sum = add(a, b);
+    return [[a[0], a[1]], [b[0], b[1]], [], [sum[0], sum[1]]];
   },
 };
 

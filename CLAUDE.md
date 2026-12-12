@@ -29,7 +29,7 @@ The app name is a placeholder ("MathViz") and lives only in `APP_NAME` in `src/c
 
 `growth-compare`, `function-plotter`, `number-line`, `fraction-bars`, `vectors-2d`, `matrix-transform`, `unit-circle`, `geometry-construct`, `riemann-area`, `sequence-series`, `probability-sim`, `limit-zoom`.
 
-Built so far: `growth-compare` (SVG), `function-plotter` (Mafs). Every block:
+Built so far: `growth-compare` (SVG), `function-plotter`, `vectors-2d` (Mafs). Every block:
 
 - has typed props defined by a Zod schema;
 - declares its params (the player renders their controls in free play);

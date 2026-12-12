@@ -3,6 +3,7 @@
  * prompt 4) the only scenes: matchScene is a temporary keyword matcher.
  */
 import { validateScene, type Scene } from "@/engine/spec";
+import addingVectors from "./adding-vectors.json";
 import linearVsExponential from "./linear-vs-exponential.json";
 import mergeVsBubbleSort from "./merge-vs-bubble-sort.json";
 import whatIsADerivative from "./what-is-a-derivative.json";
@@ -41,6 +42,21 @@ export const HANDMADE_SCENES: HandmadeScene[] = [
       "rate of change",
       "calculus",
       "limit",
+    ],
+  },
+  {
+    spec: addingVectors,
+    example: "adding vectors",
+    keywords: [
+      "vector",
+      "vectors",
+      "adding vectors",
+      "add vectors",
+      "vector addition",
+      "tip to tail",
+      "head to tail",
+      "resultant",
+      "displacement",
     ],
   },
 ];
