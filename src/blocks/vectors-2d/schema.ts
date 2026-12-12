@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { colors } from "@/config";
 import { rangeSpec } from "../shared/schema";
-import type { ParamMeta, TargetMeta } from "../types";
-import { COMPONENT_MAX, COMPONENT_MIN } from "./vectors";
+import type { ParamMeta, ParamValues, Readouts, TargetMeta } from "../types";
+import { currentVectors } from "./useVectors";
+import { COMPONENT_MAX, COMPONENT_MIN, fmt2, formatComponent, formatVec, magnitude } from "./vectors";
 
 const component = z.number().int().min(COMPONENT_MIN).max(COMPONENT_MAX);
 const vec2 = z.tuple([component, component]);
@@ -59,3 +60,22 @@ export const VECTOR_COLORS = {
   sum: colors.red,
   tip: colors.ink,
 } as const;
+
+export function vectorReadouts(props: Vectors2dProps, params: ParamValues): Readouts {
+  const { a, b, sum } = currentVectors(props, params);
+  const out: Readouts = {};
+  for (const [name, v] of [["a", a], ["b", b], ["sum", sum]] as const) {
+    out[name] = formatVec(v);
+    out[`${name}.x`] = formatComponent(v[0]);
+    out[`${name}.y`] = formatComponent(v[1]);
+    out[`${name}.length`] = fmt2(magnitude(v));
+  }
+  return out;
+}
+
+export const VECTOR_READOUT_INFO: Record<string, string> = {
+  "<v>": "the vector, for <v> = a, b or sum (a + b): \"(3, 1)\", with a real minus sign",
+  "<v>.x": "its right/left part (3)",
+  "<v>.y": "its up/down part (1)",
+  "<v>.length": "its length, 2 decimals (sum.length for (4, 3) → 5.00)",
+};

@@ -37,7 +37,9 @@ Built so far: `growth-compare` (SVG), `function-plotter`, `vectors-2d`, `unit-ci
 
 ### Block contract (`src/blocks/types.ts`)
 
-A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `params(props)`, `targets(props)` (highlightable ids), `Component`, optional `Panel`.
+A block's `index.ts` exports a `BlockDefinition`: `name`, `purpose`, `goodFor` / `notFor` (one line each, for the LLM catalog), `propsSchema` (Zod), `params(props)`, `targets(props)` (highlightable ids), `readouts(props, params)` + `readoutInfo`, `Component`, optional `Panel`.
+
+- **Readouts** are named, already-formatted values from the block's own maths (`{ "exp.steps": "33,554,432", "tangent.slope": "2.000", "sin": "0.50" }`). Which names exist depends only on props, never on params. `readoutInfo` gives each name a one-line description (`<curve>` style names stand for a family). Captions use them as `{name}` placeholders.
 
 - **Blocks never own param state.** The player owns it and passes `{ props, params, highlighted, mode, setParam }` down. That's what lets beats animate any block the same way.
 - `setParam` is for direct manipulation (dragging a point) and only works in `"free"` mode; the player passes a no-op during beats.
@@ -60,11 +62,25 @@ A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `
 
 - `validateScene(json)` → `{ ok: true, scene } | { ok: false, errors }`. Zod first, then semantic checks against the block (param exists, value in range and on its step, highlight target declared, `correctIndex` in range, unlocked params exist).
 - Error strings are plain and specific ("beat 2, action 1: param 'm' does not exist on growth-compare; valid: n, logScale"). The LLM retry feeds them back, so keep them that way.
+- **Captions and numbers** (`placeholders.ts`): a caption may contain `{readout}` placeholders; the player fills them from the readouts at the END of that beat's actions. A number written out by hand is only allowed if it equals a param value that same beat sets (theta → 30 allows "At 30°"); every other number must be a placeholder. Unknown placeholders are errors that list the valid names. Formula exponents/bases (x^2, n², 2ⁿ) and digits glued to letters (log2) don't count as numbers. Placeholders are not allowed in `predict`.
 - Beat actions run in order. A `highlight` lasts until the beat ends. Each beat starts from the params after all earlier beats (`paramsAtBeatStart`), so Back, Replay and skipping are deterministic.
 
 ### Handmade scenes (`src/scenes`)
 
-JSON files plus `index.ts` (keywords, an example question, and `matchScene`, a temporary keyword matcher until the LLM lands). Every scene is validated in `scenes.test.ts`. Every number in every caption is checked there too: `CAPTION_NUMBERS` lists, per beat, the values computed from the scene and the block's maths, and a new scene fails the tests until it has an entry.
+JSON files plus `index.ts` (keywords, an example question, and `matchScene`, the keyword matcher: now only the FALLBACK when the LLM fails, says no, or a rate limit is hit). They are also the examples in the LLM's system prompt, and a question equal to a scene's example opens it without any LLM call. Every scene is validated in `scenes.test.ts`. Every number in every FILLED caption is checked there too: `CAPTION_NUMBERS` lists, per beat, the values computed independently from the scene and the block's maths, and a new scene fails the tests until it has an entry.
+
+### AI layer (`src/lib/llm`)
+
+- `catalog.ts`: generated from the registry (purpose, good for / not for, props as JSON Schema via `z.toJSONSchema`, params and targets for a handmade scene's props, readouts). Never edit by hand; edit the block definition.
+- `prompt.ts`: the readable system prompt (product rules, placeholder rule, catalog, the 5 handmade scenes as examples, when to call `cannot_visualize`).
+- `providers/`: `LLMProvider` interface (`types.ts`), `gemini.ts` (`@google/genai`, function calling with `create_scene` / `cannot_visualize`, mode ANY), `index.ts` picks by `LLM_PROVIDER` in config. Switching to Claude = add `providers/anthropic.ts` and a case in `index.ts`. `providers/schema.ts` simplifies the JSON Schema SENT (no oneOf/const/prefixItems…); if Gemini still refuses it, block props are sent as a loose object. `validateScene` always checks the full schema.
+- `generate.ts`: provider → `validateScene` → one retry with the exact errors and the rejected scene → matcher fallback ("We couldn't build that exact one yet — here's the closest.") → nothing (the "can't visualize yet" state). 30 s budget for both attempts (`GENERATION_TIMEOUT_MS`). One `[scene]` log line per question: provider, model, latency, outcome, validator errors. Never throws.
+- `src/lib/answer.ts` is the server path: cache → handmade example → rate limit → generate → cache if valid. `/api/scene` (POST `{ question }`, 1–200 chars) calls it; `/visualize` renders cache hits on the server and otherwise shows `GeneratingBoard` while it POSTs.
+- `GEMINI_API_KEY` comes from `.env.local` (gitignored). Read it from the environment only; never print, log or commit it.
+
+### Store (`src/lib/store`)
+
+`SceneStore` (get/put/incrementHits/logGeneration) and `RateLimiter` (check(ipHash)). Today: `FileSceneStore` (`.data/scenes/*.json`, `.data/generation-log.jsonl`; `.data` is gitignored; falls back to memory with one warning when the disk isn't writable) and `MemoryRateLimiter` (`PER_IP_HOURLY_CAP` per IP per rolling hour, `DAILY_GENERATION_CAP` per UTC day; only salted IP hashes are kept). **Swap to a real store (Supabase/Redis) before public launch; only src/lib/store changes.** Cache key = `normalizeQuestion` (lower case, punctuation gone except maths symbols and ^, "x = 2" = "x=2", filler words dropped). Only scenes that passed validation are cached; the cache is checked before any rate-limit or LLM work, and a hit counts. Over a cap: no LLM, matcher fallback with "Lots of people learning right now — here's the closest scene we have."
 
 ## Folder structure
 
@@ -78,7 +94,10 @@ src/components       shared UI that is not a block (search form, hero graph)
 src/engine/spec      scene spec schema + validator
 src/engine/player    predict → beats → free play runner (Player.tsx, pure timeline.ts)
 src/lib/math         restricted math.js instance + helpers
-src/lib/llm          question → spec (added later)
+src/lib/llm          question → spec: catalog, prompt, providers/, generate
+src/lib/store        scene cache, generation log, rate limits (swap before launch)
+src/lib/answer.ts    server path for a question (cache → limits → LLM)
+scripts/eval.ts      pnpm eval → evals/report.md
 src/lib/hooks        small client hooks (reduced motion, element size)
 src/config.ts        app name, theme tokens, example questions
 ```
@@ -132,6 +151,7 @@ pnpm dev      # dev server
 pnpm build    # production build
 pnpm lint     # ESLint
 pnpm test     # unit tests (Vitest, src/**/*.test.ts)
+pnpm eval     # 30 questions through the real LLM pipeline (needs GEMINI_API_KEY in .env.local) → evals/report.md
 ```
 
 ## Stack notes

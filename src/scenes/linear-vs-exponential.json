@@ -20,25 +20,25 @@
       "actions": [{ "kind": "setParam", "param": "n", "to": 4, "durationMs": 1500 }]
     },
     {
-      "caption": "Around n = 5, 2ⁿ passes n². By n = 12 it's already 28× bigger.",
+      "caption": "Then 2ⁿ pulls ahead of n². By n = 12 it's already {ratio.exp.n2}× bigger.",
       "actions": [
         { "kind": "highlight", "target": "exp" },
         { "kind": "setParam", "param": "n", "to": 12, "durationMs": 2000 }
       ]
     },
     {
-      "caption": "n = 25: 2ⁿ needs over 33 million steps. n needs 25.",
+      "caption": "n = 25: 2ⁿ needs {exp.steps} steps. n needs {n.steps}.",
       "actions": [{ "kind": "setParam", "param": "n", "to": 25, "durationMs": 2000 }]
     },
     {
-      "caption": "n = 40: at a billion steps a second, 2ⁿ takes about 18 minutes. n takes 40 nanoseconds.",
+      "caption": "n = 40: at a billion steps a second, 2ⁿ takes {exp.time}. n takes {n.time}.",
       "actions": [
         { "kind": "highlight", "target": "exp" },
         { "kind": "setParam", "param": "n", "to": 40, "durationMs": 2000 }
       ]
     },
     {
-      "caption": "n = 50: 2ⁿ takes 13 days. Add 1 to n and the work doubles. That's exponential.",
+      "caption": "n = 50: 2ⁿ takes {exp.time}. Each time n goes up by one, the work doubles. That's exponential.",
       "actions": [{ "kind": "setParam", "param": "n", "to": 50, "durationMs": 1800 }]
     }
   ],

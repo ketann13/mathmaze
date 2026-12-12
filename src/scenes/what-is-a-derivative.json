@@ -23,29 +23,29 @@
   },
   "beats": [
     {
-      "caption": "Pick two points on y = x². The line through them has slope 3.",
+      "caption": "Pick two points on y = x². The line through them has slope {secant.slope}.",
       "actions": [
         { "kind": "highlight", "target": "secant" },
         { "kind": "setParam", "param": "h", "to": 1, "durationMs": 1500 }
       ]
     },
     {
-      "caption": "Slide the second point closer. Slope: 2.5.",
+      "caption": "Slide the second point closer. Slope: {secant.slope}.",
       "actions": [{ "kind": "setParam", "param": "h", "to": 0.5, "durationMs": 1500 }]
     },
     {
-      "caption": "Closer. Slope: 2.1.",
+      "caption": "Closer. Slope: {secant.slope}.",
       "actions": [{ "kind": "setParam", "param": "h", "to": 0.1, "durationMs": 1500 }]
     },
     {
-      "caption": "Closer still: 2.01. It's settling on 2.",
+      "caption": "Closer still: {secant.slope}. It's settling on {tangent.slope}.",
       "actions": [
         { "kind": "highlight", "target": "slopeLabel" },
         { "kind": "setParam", "param": "h", "to": 0.01, "durationMs": 1500 }
       ]
     },
     {
-      "caption": "That limit, 2, is the derivative of x² at x = 1: the slope of the curve right at that point.",
+      "caption": "That limit, {tangent.slope}, is the derivative of x² at x = {x0}: the slope of the curve right at that point.",
       "actions": [
         { "kind": "setParam", "param": "showTangent", "to": true },
         { "kind": "highlight", "target": "tangent" }

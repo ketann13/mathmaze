@@ -433,3 +433,29 @@ body {
     display: none;
   }
 }
+
+/* Generating a scene: the curve draws itself, holds, fades, and starts again. Under
+   reduced motion the animation is cut to nothing and the base style (fully drawn) stays. */
+.thinking-curve {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: thinking-curve 4.2s var(--smooth) infinite backwards;
+}
+@keyframes thinking-curve {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  88% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}

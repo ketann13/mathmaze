@@ -5,3 +5,10 @@
  */
 export * from "./schema";
 export { validateScene, type ValidationResult } from "./validate";
+export {
+  fillPlaceholders,
+  filledCaptions,
+  literalNumbers,
+  placeholderNames,
+  readoutsAfterBeat,
+} from "./placeholders";

@@ -60,3 +60,19 @@ export const EXAMPLE_QUESTIONS = [
 
 /** Longest question we accept from the search box. */
 export const MAX_QUESTION_LENGTH = 200;
+
+/** Which LLM writes scene specs. Only "gemini" exists today; see src/lib/llm/providers/index.ts. */
+export const LLM_PROVIDER = "gemini" as const;
+
+/**
+ * Newest stable Gemini Flash model on Google's model list (aistudio.google.com/docs/models,
+ * checked Dec 2026). gemini-3-flash-preview is newer but a preview.
+ */
+export const GEMINI_MODEL = "gemini-3.8-flash";
+
+/** LLM generations allowed per day across everyone (cache hits don't count). */
+export const DAILY_GENERATION_CAP = 300;
+/** LLM generations allowed per IP per hour (cache hits don't count). */
+export const PER_IP_HOURLY_CAP = 10;
+/** Whole budget for one question: both attempts together. */
+export const GENERATION_TIMEOUT_MS = 30_000;

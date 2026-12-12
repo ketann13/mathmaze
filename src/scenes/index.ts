@@ -79,7 +79,8 @@ export const HANDMADE_SCENES: HandmadeScene[] = [
   },
 ];
 
-export function normalizeQuestion(q: string): string {
+/** Text for keyword matching: lower case, words and digits only. */
+function keywordText(q: string): string {
   return q
     .toLowerCase()
     .replace(/[^\p{L}\p{N}^]+/gu, " ")
@@ -89,10 +90,10 @@ export function normalizeQuestion(q: string): string {
 
 /** Best keyword match, or null. Ties go to the scene listed first. */
 export function matchScene(question: string): Scene | null {
-  const text = ` ${normalizeQuestion(question)} `;
+  const text = ` ${keywordText(question)} `;
   let best: { score: number; entry: HandmadeScene } | null = null;
   for (const entry of HANDMADE_SCENES) {
-    const score = entry.keywords.filter((k) => text.includes(` ${normalizeQuestion(k)} `)).length;
+    const score = entry.keywords.filter((k) => text.includes(` ${keywordText(k)} `)).length;
     if (score > 0 && (!best || score > best.score)) best = { score, entry };
   }
   if (!best) return null;

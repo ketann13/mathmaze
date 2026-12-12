@@ -16,28 +16,28 @@
   },
   "beats": [
     {
-      "caption": "At 30°, the point's height is 0.5. That height is sin 30°.",
+      "caption": "At 30°, the point's height is {sin}. That height is sin 30°.",
       "actions": [
         { "kind": "highlight", "target": "sin" },
         { "kind": "setParam", "param": "theta", "to": 30, "durationMs": 1200 }
       ]
     },
     {
-      "caption": "At 90°, it's at the top: sin 90° = 1. Never higher.",
+      "caption": "At 90°, it's at the top: sin 90° = {sin}. Never higher.",
       "actions": [
         { "kind": "highlight", "target": "sin" },
         { "kind": "setParam", "param": "theta", "to": 90, "durationMs": 1200 }
       ]
     },
     {
-      "caption": "At 180°, the height is back to 0.",
+      "caption": "At 180°, the height is back to {sin}.",
       "actions": [
         { "kind": "highlight", "target": "point" },
         { "kind": "setParam", "param": "theta", "to": 180, "durationMs": 1400 }
       ]
     },
     {
-      "caption": "At 270°, the bottom: −1.",
+      "caption": "At 270°, the bottom: {sin}.",
       "actions": [
         { "kind": "highlight", "target": "point" },
         { "kind": "setParam", "param": "theta", "to": 270, "durationMs": 1400 }

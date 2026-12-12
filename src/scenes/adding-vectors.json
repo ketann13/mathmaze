@@ -21,11 +21,11 @@
   },
   "beats": [
     {
-      "caption": "Vector a moves 3 right and 1 up.",
+      "caption": "Vector a moves {a.x} right and {a.y} up.",
       "actions": [{ "kind": "highlight", "target": "a" }]
     },
     {
-      "caption": "Vector b moves 1 right and 2 up.",
+      "caption": "Vector b moves {b.x} right and {b.y} up.",
       "actions": [{ "kind": "highlight", "target": "b" }]
     },
     {
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "caption": "Now go from the start to the final tip. That's a + b = (4, 3): just add the parts.",
+      "caption": "Now go from the start to the final tip. That's a + b = {sum}: just add the parts.",
       "actions": [
         { "kind": "setParam", "param": "showSum", "to": true },
         { "kind": "highlight", "target": "sum" }

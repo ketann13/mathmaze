@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } 
 import { getBlock } from "@/blocks/registry";
 import { snapToStep } from "@/blocks/shared/schema";
 import { defaultParams, type ParamValue, type ParamValues } from "@/blocks/types";
-import type { Scene } from "@/engine/spec";
+import { fillPlaceholders, type Scene } from "@/engine/spec";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { ParamControls } from "./ParamControls";
 import { paramsAtBeatStart, runActions } from "./timeline";
@@ -76,6 +76,11 @@ export function Player({ scene }: { scene: Scene }) {
 
   const metas = useMemo(() => block.params(props), [block, props]);
   const defaults = useMemo(() => defaultParams(metas), [metas]);
+  /** Captions with `{readout}` placeholders filled from the params at the END of each beat. */
+  const captions = useMemo(
+    () => beats.map((b, i) => fillPlaceholders(b.caption, block.readouts(props, paramsAtBeatStart(beats, defaults, i + 1)))),
+    [beats, block, props, defaults],
+  );
   const { unlockedParams, allowCustomExpression } = scene.freePlay;
   const unlocked = useMemo(
     () => [
@@ -325,7 +330,7 @@ export function Player({ scene }: { scene: Scene }) {
               aria-live="polite"
               className="min-h-[4.5em] animate-fade-up font-display text-2xl leading-snug sm:text-[1.75rem]"
             >
-              <Caption text={beats[beat].caption} />
+              <Caption text={captions[beat]} />
             </p>
             <div className="flex gap-2">
               <button type="button" onClick={back} disabled={beat === 0} className="btn btn-secondary" aria-label="Back">

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { getBlock } from "@/blocks/registry";
+import { literalNumbers, placeholderNames, readoutsAfterBeat, withoutPlaceholders } from "./placeholders";
 import { sceneSchema, type Scene } from "./schema";
 
 export type ValidationResult = { ok: true; scene: Scene } | { ok: false; errors: string[] };
@@ -27,6 +28,57 @@ function pathLabel(path: PropertyKey[]): string {
 
 function formatIssue(issue: z.core.$ZodIssue): string {
   return `${pathLabel(issue.path)}: ${issue.message}`;
+}
+
+const fmtNum = (v: number) => String(v).replace("-", "−");
+
+/**
+ * Captions: every `{name}` must be a readout of this block, and a number written out by
+ * hand must be one this same beat sets (theta → 30 allows "At 30°"). Anything computed
+ * has to come from a placeholder, so it can't be wrong.
+ */
+function captionErrors(scene: Scene): string[] {
+  const block = getBlock(scene.block.type);
+  if (!block) return [];
+  const errors: string[] = [];
+  // Names depend only on props, so the readouts after any beat list them all.
+  const valid = Object.keys(readoutsAfterBeat(scene, 0));
+  const validList = valid.map((n) => `{${n}}`).join(", ");
+
+  scene.beats.forEach((beat, b) => {
+    const where = `beat ${b + 1}, caption`;
+    for (const name of new Set(placeholderNames(beat.caption))) {
+      if (!valid.includes(name)) {
+        errors.push(`${where}: unknown placeholder {${name}} on ${scene.block.type}; valid: ${validList}`);
+      }
+    }
+    const handWritten = withoutPlaceholders(beat.caption);
+    if (/[{}]/.test(handWritten)) {
+      errors.push(`${where}: a { or } that is not a placeholder; placeholders look like {name}, valid: ${validList}`);
+    }
+
+    const set = beat.actions.flatMap((a) =>
+      a.kind === "setParam" && typeof a.to === "number" ? [{ param: a.param, to: a.to }] : [],
+    );
+    for (const n of new Set(literalNumbers(handWritten))) {
+      if (set.some((s) => Math.abs(s.to - n) < 1e-9)) continue;
+      const sets = set.length
+        ? `this beat sets ${set.map((s) => `${s.param} → ${fmtNum(s.to)}`).join(", ")}`
+        : "this beat sets no number";
+      errors.push(
+        `${where}: writes the number ${fmtNum(n)}, but a caption may only write out a number its own beat sets (${sets}). ` +
+          `Use a placeholder for anything computed, or reword without the number; valid: ${validList}`,
+      );
+    }
+  });
+
+  const { question, options, ifRight, ifWrong } = scene.predict;
+  for (const [field, text] of [["question", question], ["ifRight", ifRight], ["ifWrong", ifWrong], ...options.map((o, i) => [`option ${i + 1}`, o])]) {
+    if (placeholderNames(text).length) {
+      errors.push(`predict.${field}: placeholders only work in beat captions; write the value out here`);
+    }
+  }
+  return errors;
 }
 
 /** Checks Zod cannot do alone: everything that depends on the chosen block. */
@@ -90,6 +142,8 @@ function semanticErrors(scene: Scene): string[] {
       }
     });
   });
+
+  errors.push(...captionErrors(scene));
 
   scene.freePlay.unlockedParams.forEach((id) => {
     const meta = params.find((p) => p.id === id);

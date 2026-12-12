@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { colors } from "@/config";
-import { boolParam, numParam, type ParamMeta, type ParamValues, type TargetMeta } from "../types";
-import { THETA_MAX, THETA_MIN } from "./circle";
+import { boolParam, numParam, type ParamMeta, type ParamValues, type Readouts, type TargetMeta } from "../types";
+import { fmt, formatRad, pointAt, THETA_MAX, THETA_MIN } from "./circle";
 
 export const unitCircleProps = z.object({
   /** Start with the sine wave drawn beside the circle. */
@@ -43,3 +43,27 @@ export function currentAngle(props: UnitCircleProps, params: ParamValues) {
   const theta = Math.min(Math.max(numParam(params, "theta", props.thetaStart), THETA_MIN), THETA_MAX);
   return { theta, showWave: boolParam(params, "showWave", props.showWave) };
 }
+
+/** Readouts at the current angle, rounded to a whole degree like the board shows it. */
+export function unitCircleReadouts(props: UnitCircleProps, params: ParamValues): Readouts {
+  const d = Math.round(currentAngle(props, params).theta);
+  const [x, y] = pointAt(d);
+  const tan = Math.abs(x) < 1e-9 ? "undefined" : fmt(y / x, 2);
+  return {
+    theta: `${d}°`,
+    rad: formatRad(d),
+    sin: fmt(y, 2),
+    cos: fmt(x, 2),
+    tan,
+    turns: fmt(d / 360, 2),
+  };
+}
+
+export const CIRCLE_READOUT_INFO: Record<string, string> = {
+  theta: "the angle in degrees (30°)",
+  rad: "the same angle in radians, as a multiple of π when clean (π/6), else 2 decimals",
+  sin: "sin θ, the point's height, 2 decimals (0.50)",
+  cos: "cos θ, how far across the point is, 2 decimals (0.87)",
+  tan: "tan θ = sin ÷ cos, 2 decimals, or 'undefined' at 90° and 270°",
+  turns: "how many full turns θ is, 2 decimals (0.25 at 90°)",
+};

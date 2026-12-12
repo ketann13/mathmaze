@@ -17,7 +17,8 @@ export function snapComponent(v: number): number {
   return Math.min(Math.max(Math.round(v), COMPONENT_MIN), COMPONENT_MAX);
 }
 
-function component(v: number): string {
+/** One component: whole, or one decimal mid-tween; real minus sign. */
+export function formatComponent(v: number): string {
   const r = Math.round(v * 10) / 10;
   const text = Number.isInteger(r) ? String(r) : r.toFixed(1);
   return text === "-0" ? "0" : text.replace("-", "−");
@@ -25,7 +26,7 @@ function component(v: number): string {
 
 /** "(3, 1)"; one decimal while a value is mid-tween; a real minus sign. */
 export function formatVec(p: V): string {
-  return `(${component(p[0])}, ${component(p[1])})`;
+  return `(${formatComponent(p[0])}, ${formatComponent(p[1])})`;
 }
 
 export function fmt2(v: number): string {

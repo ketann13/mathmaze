@@ -3,7 +3,7 @@ import { formatTime, steps } from "@/blocks/growth-compare/growth";
 import { secantSlope, tangentSlope } from "@/blocks/function-plotter/plotter";
 import { pointAt } from "@/blocks/unit-circle/circle";
 import { add, type V } from "@/blocks/vectors-2d/vectors";
-import { validateScene, type Scene } from "@/engine/spec";
+import { filledCaptions, validateScene, type Scene } from "@/engine/spec";
 import { makeRealFunction } from "@/lib/math/fn";
 import { HANDMADE_SCENES, matchScene } from ".";
 import { numbersIn } from "./captionNumbers";
@@ -65,7 +65,8 @@ test("numbersIn", () => {
 });
 
 /**
- * Every number in every caption, computed from the scene and the block's maths (rule 3).
+ * Every number in every FILLED caption (placeholders replaced by the block's readouts),
+ * computed independently from the scene and the block's maths (rule 3).
  * One list per beat, in the order the numbers appear.
  */
 const CAPTION_NUMBERS: Record<string, (s: Scene) => number[][]> = {
@@ -74,26 +75,25 @@ const CAPTION_NUMBERS: Record<string, (s: Scene) => number[][]> = {
     const n3 = target(s, 2, "n");
     const n4 = target(s, 3, "n");
     const n5 = target(s, 4, "n");
-    let crossover = 2;
-    while (!(steps("exp", crossover) > steps("n2", crossover))) crossover++; // first n where 2ⁿ > n²
-    expect(steps("exp", n5 + 1) / steps("exp", n5)).toBe(2); // "add 1 to n and the work doubles"
+    expect(steps("exp", n5 + 1) / steps("exp", n5)).toBe(2); // "each time n goes up by one, the work doubles"
     return [
       [],
-      [crossover, n2, round(steps("exp", n2) / steps("n2", n2))],
-      [n3, Math.floor(steps("exp", n3) / 1e6), steps("n", n3)], // "over 33 million"
-      [n4, round(steps("exp", n4) / 1e9 / 60), timeValue(steps("n", n4))],
-      [n5, timeValue(steps("exp", n5)), 1],
+      [n2, round(steps("exp", n2) / steps("n2", n2))],
+      [n3, steps("exp", n3), steps("n", n3)],
+      [n4, timeValue(steps("exp", n4)), timeValue(steps("n", n4))],
+      [n5, timeValue(steps("exp", n5))],
     ];
   },
 
   "merge-vs-bubble-sort": (s) => {
     const n = target(s, 1, "n");
+    const last = target(s, 2, "n");
     const million = 1e6;
-    return [
-      [],
-      [n, steps("n2", n), steps("nlogn", n), steps("n2", n) / steps("nlogn", n)],
-      [round((steps("n2", million) / steps("nlogn", million)) / 10_000) * 10_000],
-    ];
+    const ratio = (k: number) => steps("n2", k) / steps("nlogn", k);
+    // "For a million items it'd be tens of thousands."
+    expect(ratio(million)).toBeGreaterThan(10_000);
+    expect(ratio(million)).toBeLessThan(100_000);
+    return [[], [n, steps("n2", n), steps("nlogn", n), ratio(n)], [last, round(ratio(last), 1)]];
   },
 
   "what-is-a-derivative": (s) => {
@@ -136,8 +136,9 @@ describe("every caption number matches our maths", () => {
     const s = scene(id);
     const expected = CAPTION_NUMBERS[id](s);
     expect(expected).toHaveLength(s.beats.length);
-    s.beats.forEach((beat, i) => {
-      expect(numbersIn(beat.caption), `beat ${i + 1}: "${beat.caption}"`).toEqual(expected[i]);
+    filledCaptions(s).forEach((caption, i) => {
+      expect(caption, `beat ${i + 1} has an unfilled placeholder`).not.toMatch(/[{}]/);
+      expect(numbersIn(caption), `beat ${i + 1}: "${caption}"`).toEqual(expected[i]);
     });
   });
 });

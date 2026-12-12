@@ -97,3 +97,10 @@ export function fmt3(v: number): string {
   const s = v.toFixed(3);
   return s === "-0.000" ? "0.000" : s;
 }
+
+/** Up to 3 decimals, trailing zeros dropped, real minus sign: 1 → "1", -0.25 → "−0.25". */
+export function fmtShort(v: number): string {
+  if (!Number.isFinite(v)) return "undefined";
+  const s = String(Number(v.toFixed(3)));
+  return s === "-0" ? "0" : s.replace("-", "−");
+}

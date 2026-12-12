@@ -157,3 +157,10 @@ export function niceStep(max: number, lines = 4.5): number {
   const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
   return nice * mag;
 }
+
+/** "28" for 28.4×, "8.9" for 8.86×, "—" when the slower curve is 0 steps (log n at n = 1). */
+export function formatRatio(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  if (value >= 1e6) return formatSteps(value);
+  return value < 10 ? trimZeros(value.toFixed(1)) : Math.round(value).toLocaleString("en-US");
+}

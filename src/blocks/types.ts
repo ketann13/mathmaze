@@ -61,13 +61,32 @@ export type BlockViewProps<P> = {
   setParam: (id: string, value: ParamValue) => void;
 };
 
+/**
+ * Named, already-formatted values computed by a block's own maths: "33,554,432", "2.100",
+ * "30°". Captions say `{name}` and the player fills them in, so the LLM never states a
+ * computed number. Same names for any params (only props decide which names exist).
+ */
+export type Readouts = Record<string, string>;
+
 export type BlockDefinition<P> = {
   name: string;
+  /** One line: what this block shows. Goes into the LLM catalog. */
+  purpose: string;
+  /** "Good for …" and "Not for …" lines for the catalog, so the model knows when to say no. */
+  goodFor: string;
+  notFor: string;
   propsSchema: z.ZodType<P>;
   /** Param metadata. A function of props, because ranges can depend on them (n: 1..nMax). */
   params: (props: P) => ParamMeta[];
   /** Ids a beat may highlight, given these props. */
   targets: (props: P) => TargetMeta[];
+  /** Every readout for these props and params. Pure; no React. */
+  readouts: (props: P, params: ParamValues) => Readouts;
+  /**
+   * One line per readout name, for the catalog. A name with `<curve>` (or another
+   * `<…>` part) stands for one readout per value of that part.
+   */
+  readoutInfo: Record<string, string>;
   /** Renders the board. Must fill its container. */
   Component: ComponentType<BlockViewProps<P>>;
   /** Optional side-panel readout. */

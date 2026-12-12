@@ -31,9 +31,8 @@ describe("validateScene", () => {
   test("rejects a value outside the param's range", () => {
     const s = scene();
     s.beats[2].actions[0] = { kind: "setParam", param: "n", to: 80, durationMs: 2000 };
-    expect(errorsOf(s)).toEqual([
-      "beat 3, action 1: n = 80 is out of range for growth-compare; must be 1 to 50",
-    ]);
+    // The caption still says "n = 25", so that is flagged too.
+    expect(errorsOf(s)).toContain("beat 3, action 1: n = 80 is out of range for growth-compare; must be 1 to 50");
   });
 
   test("rejects a highlight target the block does not show", () => {
@@ -114,5 +113,60 @@ describe("validateScene", () => {
 
   test("rejects invalid JSON text", () => {
     expect(errorsOf("{ not json")[0]).toMatch(/^scene is not valid JSON/);
+  });
+});
+
+describe("caption placeholders and numbers", () => {
+  const VALID =
+    "valid: {n}, {n.steps}, {n.time}, {n2.steps}, {n2.time}, {exp.steps}, {exp.time}, {ratio.n2.n}, {ratio.exp.n}, {ratio.exp.n2}";
+
+  test("an unknown placeholder lists the valid names", () => {
+    const s = scene();
+    s.beats[2].caption = "n = 25: 2ⁿ needs {exp.stepz} steps.";
+    expect(errorsOf(s)).toEqual([`beat 3, caption: unknown placeholder {exp.stepz} on growth-compare; ${VALID}`]);
+  });
+
+  test("a number the beat sets may be written out; a computed one may not", () => {
+    const s = scene();
+    s.beats[2].caption = "n = 25: 2ⁿ needs 33,554,432 steps.";
+    expect(errorsOf(s)).toEqual([
+      `beat 3, caption: writes the number 33554432, but a caption may only write out a number its own beat sets (this beat sets n → 25). Use a placeholder for anything computed, or reword without the number; ${VALID}`,
+    ]);
+  });
+
+  test("a beat that sets nothing can't write any number", () => {
+    const s = scene();
+    s.beats[1].actions = [{ kind: "highlight", target: "exp" }];
+    s.beats[1].caption = "By n = 12 it's 28× bigger.";
+    const errors = errorsOf(s);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toContain("writes the number 12");
+    expect(errors[0]).toContain("this beat sets no number");
+    expect(errors[1]).toContain("writes the number 28");
+  });
+
+  test("formula exponents and bases are not numbers", () => {
+    const s = scene();
+    s.beats[0].caption = "Compare x^2, n², 2ⁿ and log2 n.";
+    expect(validateScene(s).ok).toBe(true);
+  });
+
+  test("a stray brace is caught", () => {
+    const s = scene();
+    s.beats[0].caption = "Look at {the curve}.";
+    expect(errorsOf(s)[0]).toMatch(/^beat 1, caption: a \{ or \} that is not a placeholder/);
+  });
+
+  test("placeholders are only for captions", () => {
+    const s = scene();
+    s.predict.ifRight = "Yes: {exp.steps} steps.";
+    expect(errorsOf(s)).toEqual(["predict.ifRight: placeholders only work in beat captions; write the value out here"]);
+  });
+
+  test("negative values set by the beat may be written with a real minus", () => {
+    const s = structuredClone(derivative) as typeof derivative & Record<string, unknown>;
+    s.beats[0].actions = [{ kind: "setParam", param: "x0", to: -0.5, durationMs: 1000 }];
+    s.beats[0].caption = "At x = −0.5 the slope is {tangent.slope}.";
+    expect(validateScene(s).ok).toBe(true);
   });
 });
