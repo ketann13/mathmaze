@@ -1,6 +1,7 @@
 "use client";
 
 import { ExpressionTex } from "@/components/Tex";
+import { textTone } from "@/config";
 import { emphasisOf } from "../shared/style";
 import { numParam, type BlockViewProps } from "../types";
 import { fmt3, secantSlope, tangentSlope } from "./plotter";
@@ -11,7 +12,7 @@ function Row({ label, value, color, dim }: { label: string; value: string; color
   return (
     <div className={`flex items-baseline justify-between gap-3 py-2 transition-opacity ${dim ? "opacity-45" : ""}`}>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="font-mono text-sm" style={color ? { color } : undefined}>
+      <dd className="font-display text-lg" style={color ? { color: textTone(color) } : undefined}>
         {value}
       </dd>
     </div>
@@ -26,7 +27,7 @@ export function FunctionPlotterPanel({ props, params, highlighted }: BlockViewPr
 
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="flex flex-wrap items-baseline gap-x-2 font-display text-lg">
+      <h2 className="flex flex-wrap items-baseline gap-x-2 font-display text-2xl">
         <span>f(x) =</span>
         <ExpressionTex expression={text} className="text-base text-ink" />
       </h2>

@@ -1,6 +1,7 @@
 "use client";
 
 import { emphasisOf } from "../shared/style";
+import { textTone } from "@/config";
 import type { BlockViewProps } from "../types";
 import { fmt, formatRad, toRad } from "./circle";
 import { CIRCLE_COLORS as C, currentAngle, type UnitCircleProps } from "./schema";
@@ -17,15 +18,15 @@ export function UnitCirclePanel({ props, params, highlighted }: BlockViewProps<U
   ];
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="font-display text-lg">Around the circle</h2>
-      <p className="font-mono text-sm text-muted">
+      <h2 className="font-display text-2xl">Around the circle</h2>
+      <p className="font-display text-base text-muted">
         point = (cos θ, sin θ) = ({fmt(Math.cos(toRad(d)), 2)}, {fmt(Math.sin(toRad(d)), 2)})
       </p>
       <dl className="flex flex-col divide-y divide-line">
         {rows.map((r) => (
           <div key={r.label} className={`flex items-baseline justify-between gap-3 py-2 transition-opacity ${dim(r.id)}`}>
             <dt className="text-sm text-muted">{r.label}</dt>
-            <dd className="font-mono text-sm" style={{ color: r.color }}>
+            <dd className="font-display text-lg" style={{ color: textTone(r.color) }}>
               {r.value}
             </dd>
           </div>

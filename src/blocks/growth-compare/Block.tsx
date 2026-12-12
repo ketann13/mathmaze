@@ -1,6 +1,6 @@
 "use client";
 
-import { colors } from "@/config";
+import { colors, textTone } from "@/config";
 import { useElementSize } from "@/lib/hooks/useElementSize";
 import { Emphasis } from "../shared/Emphasis";
 import { Pill } from "../shared/Pill";
@@ -96,13 +96,13 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
           {/* Grid + y labels */}
           {yTicks.map((v) => (
             <g key={`y${v}`}>
-              <line x1={left} x2={right} y1={py(v)} y2={py(v)} stroke={colors.line} strokeWidth={1} />
+              <line x1={left} x2={right} y1={py(v)} y2={py(v)} stroke={colors.grid} strokeWidth={1} />
               <text
                 x={left - 8}
                 y={py(v)}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="font-mono"
+                className="font-display"
                 fontSize={11}
                 fill={colors.muted}
               >
@@ -115,7 +115,7 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
             y={bottom}
             textAnchor="end"
             dominantBaseline="middle"
-            className="font-mono"
+            className="font-display"
             fontSize={11}
             fill={colors.muted}
           >
@@ -133,14 +133,14 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
               x={px(v)}
               y={bottom + 18}
               textAnchor="middle"
-              className="font-mono"
+              className="font-display"
               fontSize={11}
               fill={colors.muted}
             >
               {v}
             </text>
           ))}
-          <text x={right + 12} y={bottom + 18} className="font-mono" fontSize={12} fill={colors.muted}>
+          <text x={right + 12} y={bottom + 18} className="font-display" fontSize={12} fill={colors.muted}>
             n →
           </text>
 
@@ -176,9 +176,9 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
                   x={right + 12}
                   y={labelOf(c)}
                   dominantBaseline="middle"
-                  fontSize={14}
-                  fontWeight={600}
-                  fill={color}
+                  fontSize={18}
+                  className="font-display"
+                  fill={textTone(color)}
                 >
                   {CURVE_INFO[c].label}
                 </text>
@@ -189,7 +189,7 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
           {/* Readout */}
           <Pill x={left + 12} y={MARGIN.top + 14} anchor="left" text={`n = ${shownN}`} fontSize={14} />
           {logScale && (
-            <text x={left + 14} y={MARGIN.top + 40} className="font-mono" fontSize={11} fill={colors.muted}>
+            <text x={left + 14} y={MARGIN.top + 40} className="font-display" fontSize={11} fill={colors.muted}>
               log scale
             </text>
           )}

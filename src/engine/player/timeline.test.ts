@@ -43,6 +43,8 @@ describe("easeInOut", () => {
     expect(easeInOut(1)).toBe(1);
     expect(easeInOut(0.5)).toBe(0.5);
     expect(easeInOut(0.25) + easeInOut(0.75)).toBeCloseTo(1);
+    // Manim's smooth: sigmoid with inflection 10.
+    expect(easeInOut(0.25)).toBeCloseTo(0.0702, 3);
   });
 });
 

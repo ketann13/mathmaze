@@ -9,6 +9,7 @@ import type {
   ParamValue,
   ParamValues,
 } from "@/blocks/types";
+import { snapToStep } from "@/blocks/shared/schema";
 import { makeRealFunction } from "@/lib/math/fn";
 import { MAX_EXPRESSION_LENGTH } from "@/lib/math/safe";
 
@@ -28,15 +29,37 @@ function NumberControl({
 }) {
   const id = `param-${meta.id}`;
   const shown = value.toFixed(decimals(meta.step));
+  // The typed box keeps what the student is typing; it shows the live value otherwise.
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function typed(text: string) {
+    setDraft(text);
+    const n = Number(text.replace("−", "-"));
+    if (text.trim() === "" || !Number.isFinite(n)) return;
+    onChange(snapToStep(n, meta.min, meta.max, meta.step));
+  }
+
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-sm text-muted">
+    <div className="flex flex-col gap-0.5 border-b border-line pb-1">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="font-display text-lg text-muted">
           {meta.label}
         </label>
-        <output htmlFor={id} className="font-mono text-lg text-ink">
-          {shown}
-        </output>
+        <input
+          id={`${id}-value`}
+          type="number"
+          inputMode="decimal"
+          min={meta.min}
+          max={meta.max}
+          step={meta.step}
+          value={draft ?? shown}
+          onChange={(e) => typed(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+          aria-label={`${meta.label}, type a value from ${meta.min} to ${meta.max}`}
+          className="min-h-11 w-24 rounded-md border border-transparent bg-transparent px-2 text-right font-display text-2xl text-yellow tabular-nums transition-colors hover:border-[#3a3a3e] focus:border-yellow focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
       </div>
       <input
         id={id}
@@ -69,18 +92,18 @@ function BooleanControl({
       role="switch"
       aria-checked={value}
       onClick={() => onChange(!value)}
-      className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-1 text-left"
+      className="flex min-h-12 items-center justify-between gap-3 border-b border-line text-left"
     >
-      <span className="text-sm text-muted">{meta.label}</span>
+      <span className="font-display text-lg text-muted">{meta.label}</span>
       <span
         aria-hidden
         className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${
-          value ? "border-yellow bg-yellow" : "border-line bg-board"
+          value ? "border-blue bg-blue" : "border-[#3a3a3e] bg-transparent"
         }`}
       >
         <span
           className={`absolute size-5 rounded-full transition-transform ${
-            value ? "translate-x-6 bg-bg" : "translate-x-1 bg-muted"
+            value ? "translate-x-6 bg-black" : "translate-x-1 bg-muted"
           }`}
         />
       </span>
@@ -121,11 +144,11 @@ function ExpressionControl({
     <div className="flex flex-col gap-1">
       <label
         htmlFor={id}
-        className={`flex min-h-12 items-center gap-2 rounded-xl border bg-board px-3 transition-colors focus-within:border-yellow/70 ${
-          error ? "border-red/70" : "border-line"
+        className={`flex min-h-12 items-center gap-2 rounded-lg border bg-black px-3 transition-colors focus-within:border-blue ${
+          error ? "border-red/70" : "border-[#3a3a3e]"
         }`}
       >
-        <span className="shrink-0 font-mono text-muted">{meta.label}</span>
+        <span className="shrink-0 font-display text-xl text-blue">{meta.label}</span>
         <input
           id={id}
           type="text"
@@ -142,7 +165,7 @@ function ExpressionControl({
           className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-base text-ink focus:outline-none"
         />
       </label>
-      <p id={errorId} aria-live="polite" className="min-h-5 text-sm text-red">
+      <p id={errorId} aria-live="polite" className="min-h-5 text-sm font-medium text-red">
         {error ? `${error} Showing the last good one.` : ""}
       </p>
     </div>

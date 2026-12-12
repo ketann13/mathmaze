@@ -79,19 +79,29 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Un
   const tip = toPx([waveX(theta, start), p[1]]);
   const waveEnd = WAVE_X0 + WAVE_WIDTH;
 
-  const faint = { stroke: colors.line, strokeWidth: STROKE.guide };
+  const faint = { stroke: colors.grid, strokeWidth: STROKE.guide };
+  const axis = { stroke: "#888888", strokeWidth: STROKE.guide }; // GREY_C, like Manim axes beside a plane
 
   return (
     <>
       {/* Axes through the circle, and the circle itself. */}
-      <line x1={toPx([-1.15, 0])[0]} y1={oy} x2={toPx([1.15, 0])[0]} y2={oy} style={faint} />
-      <line x1={ox} y1={toPx([0, -1.15])[1]} x2={ox} y2={toPx([0, 1.15])[1]} style={faint} />
-      <circle cx={ox} cy={oy} r={unit} fill="none" style={{ stroke: colors.muted, strokeWidth: 2 }} />
+      <line x1={toPx([-1.15, 0])[0]} y1={oy} x2={toPx([1.15, 0])[0]} y2={oy} style={axis} />
+      <line x1={ox} y1={toPx([0, -1.15])[1]} x2={ox} y2={toPx([0, 1.15])[1]} style={axis} />
+      <circle
+        cx={ox}
+        cy={oy}
+        r={unit}
+        fill="none"
+        pathLength={1}
+        className="draw-in"
+        transform={`rotate(0 ${ox} ${oy})`}
+        style={{ stroke: colors.ink, strokeWidth: 2.5 }}
+      />
 
       {showWave && (
         <>
           {/* The wave's own axis: angle along it, height up. */}
-          <line x1={toPx([WAVE_X0, 0])[0]} y1={oy} x2={toPx([waveEnd, 0])[0]} y2={oy} style={faint} />
+          <line x1={toPx([WAVE_X0, 0])[0]} y1={oy} x2={toPx([waveEnd, 0])[0]} y2={oy} style={axis} />
           {[1, -1].map((h) => (
             <line
               key={h}
@@ -110,7 +120,7 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Un
                 x={tx}
                 y={toPx([0, -1])[1] + 16}
                 textAnchor="middle"
-                className="font-mono"
+                className="font-display"
                 fontSize={11}
                 style={{ fill: colors.muted }}
               >

@@ -66,6 +66,8 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Fu
           strokeWidth={STROKE.curve}
           strokeLinejoin="round"
           data-target="curve"
+          pathLength={1}
+          className="draw-in"
           style={{ stroke: C.curve }}
         />
       </Emphasis>
@@ -79,7 +81,7 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Fu
 
       {showTangent && pointOk && Number.isFinite(mt) && (
         <Emphasis state={emphasisOf("tangent", highlighted)} color={C.tangent}>
-          <line {...line(mt)} stroke={C.tangent} strokeWidth={2.5} strokeLinecap="round" />
+          <line {...line(mt)} stroke={C.tangent} strokeWidth={3} strokeLinecap="round" pathLength={1} className="draw-in" />
         </Emphasis>
       )}
 

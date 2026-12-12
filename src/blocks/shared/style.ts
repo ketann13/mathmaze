@@ -8,12 +8,10 @@
 /** Opacity of everything that is NOT highlighted while something is. */
 export const DIM_OPACITY = 0.3;
 
-export const EMPHASIS_TRANSITION = "opacity 300ms ease, filter 300ms ease";
+export const EMPHASIS_TRANSITION = "opacity 500ms cubic-bezier(0.7, 0, 0.3, 1)";
 
-/** CSS glow for a highlighted element in `color` (a #rrggbb hex). */
-export function glowFilter(color: string): string {
-  return `drop-shadow(0 0 3px ${color}) drop-shadow(0 0 10px ${color}99)`;
-}
+/** Manim's Indicate colour. */
+export const INDICATE_COLOR = "#ffff00";
 
 export type EmphasisState = "hi" | "dim" | "none";
 
@@ -24,18 +22,38 @@ export function emphasisOf(id: string | string[], highlighted: string[]): Emphas
   return ids.some((i) => highlighted.includes(i)) ? "hi" : "dim";
 }
 
-/** Label pills: JetBrains Mono, so widths are exact without measuring (0.6em per glyph). */
+/**
+ * Board labels, Manim style: Computer Modern text (KaTeX_Main) on a black
+ * BackgroundRectangle, no border. Widths are measured (the face is proportional).
+ */
 export const PILL = {
-  fontSize: 13,
-  charWidth: 0.6,
-  padX: 7,
-  height: 22,
-  radius: 7,
+  fontSize: 17,
+  padX: 6,
+  height: 26,
+  radius: 4,
+  font: "KaTeX_Main",
 } as const;
 
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+const widthCache = new Map<string, number>();
+
+/** Width of `text` in Computer Modern at `fontSize`, plus padding. Estimates on the server. */
 export function pillWidth(text: string, fontSize: number = PILL.fontSize): number {
-  return [...text].length * fontSize * PILL.charWidth + PILL.padX * 2;
+  const key = `${fontSize}|${text}`;
+  const cached = widthCache.get(key);
+  if (cached !== undefined) return cached;
+  if (measureCtx === undefined) {
+    measureCtx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  }
+  let w = [...text].length * fontSize * 0.5;
+  if (measureCtx) {
+    measureCtx.font = `${fontSize}px ${PILL.font}, Georgia, serif`;
+    w = measureCtx.measureText(text).width;
+    // Only cache once the real face is in, so early estimates get corrected.
+    if (typeof document !== "undefined" && document.fonts?.check(`${fontSize}px ${PILL.font}`)) widthCache.set(key, w + PILL.padX * 2);
+  }
+  return w + PILL.padX * 2;
 }
 
-/** Stroke widths, px. */
-export const STROKE = { curve: 3, highlighted: 4, guide: 1.5 } as const;
+/** Stroke widths, px (Manim's DEFAULT_STROKE_WIDTH is 4). */
+export const STROKE = { curve: 4, highlighted: 5, guide: 1.5 } as const;

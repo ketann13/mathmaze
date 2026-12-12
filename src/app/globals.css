@@ -1,20 +1,36 @@
 @import "tailwindcss";
 
-/* Theme tokens. Same values as `colors` in src/config.ts: change both together. */
+/*
+ * Manim look (the engine behind 3Blue1Brown-style videos):
+ * black board, white Computer Modern text, Manim's palette, thin blue NumberPlane grid,
+ * strokes that draw themselves on, text that is written outline-first, and the
+ * `smooth` sigmoid rate function on every move.
+ * Same values as `colors` in src/config.ts: change both together.
+ */
 :root {
-  --bg: #14181c;
-  --panel: #1d232a;
-  --board: #0f1215;
-  --ink: #ece8df;
-  --muted: #9aa3ab;
-  --line: #2c343d;
+  --bg: #0b0b0c;
+  --panel: #141416;
+  --board: #000000;
+  --ink: #ffffff;
+  --muted: #bbbbbb;
+  --line: #2a2a2d;
+  --grid: #1c6577;
+  --brand: #58c4dd;
+  --brand-dark: #29abca;
   --blue: #58c4dd;
-  --light-blue: #8fb8ff;
+  --light-blue: #9cdceb;
+  --teal: #5cd0b3;
   --green: #83c167;
-  --yellow: #f4d35e;
+  --yellow: #f7d96f;
   --red: #fc6255;
-  --purple: #c77dff;
-  --orange: #f2a65a;
+  --purple: #b189c6;
+  --orange: #ff862f;
+  --gold: #f0ac5f;
+  --pink: #d147bd;
+  --pure-yellow: #ffff00;
+
+  /* Close CSS fit to Manim's smooth(t) (sigmoid, inflection 10). */
+  --smooth: cubic-bezier(0.7, 0, 0.3, 1);
 
   color-scheme: dark;
 }
@@ -26,73 +42,77 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
   --color-blue: var(--blue);
   --color-light-blue: var(--light-blue);
+  --color-teal: var(--teal);
   --color-green: var(--green);
   --color-yellow: var(--yellow);
   --color-red: var(--red);
   --color-purple: var(--purple);
   --color-orange: var(--orange);
+  --color-gold: var(--gold);
 
-  --font-display: var(--font-fraunces), Georgia, serif;
+  /* Computer Modern, the LaTeX face Manim renders all text in. KaTeX ships it. */
+  --font-display: "KaTeX_Main", "CMU Serif", "Latin Modern Roman", Georgia, serif;
+  --font-math: "KaTeX_Math", "KaTeX_Main", Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
-  --animate-fade-in: fade-in 450ms ease-out both;
+  /* FadeIn(shift=UP): a short rise while fading in. */
+  /* Fills are `backwards`, never `forwards`/`both`: a finished animation must not leave a
+     transform behind, or the browser keeps an extra layer that swallows touch drags. */
+  --animate-fade-in: fade-up 700ms var(--smooth) backwards;
+  --animate-fade-up: fade-up 900ms var(--smooth) backwards;
+  /* Indicate: scale 1.2 and back (there_and_back). */
+  --animate-pop: indicate 1s var(--smooth);
+  /* Wiggle: scale 1.1, small rotation, 6 wiggles. */
+  --animate-shake: wiggle 1s linear;
 
-  @keyframes fade-in {
+  @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
       transform: none;
     }
   }
-}
-
-/* Range slider: 44px tall hit area, thin track, yellow fill + thumb. Set --fill (0–100%) inline. */
-.slider {
-  appearance: none;
-  width: 100%;
-  height: 44px;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--yellow) var(--fill, 0%), var(--line) var(--fill, 0%));
-}
-.slider::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--yellow) var(--fill, 0%), var(--line) var(--fill, 0%));
-}
-.slider::-webkit-slider-thumb {
-  appearance: none;
-  margin-top: -9px;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--yellow);
-  border: 3px solid var(--bg);
-  box-shadow: 0 0 0 1px var(--yellow);
-}
-.slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--yellow);
-  border: 3px solid var(--bg);
-}
-.slider:focus-visible {
-  outline: none;
-}
-.slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--yellow) 45%, transparent);
+  @keyframes indicate {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.06);
+    }
+  }
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: none;
+    }
+    8% {
+      transform: scale(1.03) rotate(-1.2deg);
+    }
+    25% {
+      transform: scale(1.05) rotate(1.2deg);
+    }
+    42% {
+      transform: scale(1.05) rotate(-1.2deg);
+    }
+    58% {
+      transform: scale(1.05) rotate(1.2deg);
+    }
+    75% {
+      transform: scale(1.03) rotate(-1.2deg);
+    }
+    92% {
+      transform: scale(1.01) rotate(0.6deg);
+    }
+  }
 }
 
 body {
@@ -102,7 +122,7 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--yellow) 35%, transparent);
+  background: color-mix(in srgb, var(--blue) 35%, transparent);
 }
 
 :focus-visible {
@@ -110,12 +130,273 @@ body {
   outline-offset: 2px;
 }
 
-/* Mafs theme, matched to ours. */
+/* ---------- Write: a heading is traced in outline, then filled (DrawBorderThenFill) ---------- */
+.write-text {
+  animation: write-text 1.3s linear backwards;
+}
+@keyframes write-text {
+  0% {
+    clip-path: inset(-20% 100% -20% 0);
+    color: transparent;
+    -webkit-text-stroke: 1px currentColor;
+    -webkit-text-stroke-color: var(--ink);
+  }
+  50% {
+    clip-path: inset(-20% 0 -20% 0);
+    color: transparent;
+    -webkit-text-stroke-color: var(--ink);
+  }
+  100% {
+    clip-path: inset(-20% 0 -20% 0);
+    -webkit-text-stroke-color: transparent;
+  }
+}
+
+/* ---------- Panels and controls: quiet, so the board is the show ---------- */
+
+@layer components {
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.btn {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  padding: 0 1.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition:
+    background-color 200ms var(--smooth),
+    border-color 200ms var(--smooth),
+    color 200ms var(--smooth),
+    transform 120ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.btn-primary {
+  background: var(--blue);
+  color: #000;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--light-blue);
+}
+.btn-success {
+  background: var(--green);
+  color: #000;
+}
+.btn-success:hover:not(:disabled) {
+  background: #a6cf8c; /* GREEN_B */
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid #3a3a3e;
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+/* Answer option in the "Quick guess" step. */
+.option {
+  position: relative;
+  display: flex;
+  min-height: 54px;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #3a3a3e;
+  background: transparent;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  transition:
+    border-color 250ms var(--smooth),
+    background-color 250ms var(--smooth),
+    opacity 250ms var(--smooth);
+}
+.option:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+.option[data-state="right"] {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.option[data-state="wrong"] {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+}
+.option[data-state="faded"] {
+  opacity: 0.4;
+}
+}
+
+/* ---------- Flash (right answer): 12 short lines burst outward, PURE_YELLOW ---------- */
+.flash {
+  pointer-events: none;
+  overflow: visible;
+}
+.flash line {
+  stroke: var(--pure-yellow);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: flash-line 1s linear forwards;
+}
+@keyframes flash-line {
+  /* ShowPassingFlash: a lit stretch travels out along each line and leaves. */
+  0% {
+    stroke-dasharray: 0 1;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 0.6 1;
+    stroke-dashoffset: -0.2;
+  }
+  100% {
+    stroke-dasharray: 0 1;
+    stroke-dashoffset: -1;
+  }
+}
+
+/* ---------- Board animations ---------- */
+
+/* Create: the stroke draws itself on. Needs pathLength={1}; solid strokes only. */
+.draw-in {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: draw-in 1s var(--smooth) backwards;
+}
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Write, for SVG labels: outline traced first, then the fill comes in. */
+.write-in text {
+  stroke: currentColor;
+  stroke-width: 0.6;
+  stroke-opacity: 0;
+  stroke-dasharray: 80;
+  animation: write-in 1s linear backwards;
+}
+.write-in rect {
+  animation: fade 600ms var(--smooth) backwards;
+}
+@keyframes write-in {
+  0% {
+    stroke-dashoffset: 80;
+    fill-opacity: 0;
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+    stroke-opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    stroke-opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* GrowFromCenter for small things (dots, arrow heads). */
+.pop-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grow 700ms var(--smooth) backwards;
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The board's grid fades in first, then the objects are drawn (LaggedStart). */
+.board-intro .MafsView > svg > g:first-of-type,
+.board-intro .grid-intro {
+  animation: fade 900ms var(--smooth) backwards;
+}
+
+/* Range slider: 44px tall hit area, thin track, blue fill, white knob like a Manim Dot. */
+.slider {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--blue) var(--fill, 0%), #3a3a3e var(--fill, 0%));
+}
+.slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--blue) var(--fill, 0%), #3a3a3e var(--fill, 0%));
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -9px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 0;
+  transition: transform 150ms var(--smooth);
+}
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+.slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 0;
+}
+.slider:focus-visible {
+  outline: none;
+}
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--yellow) 55%, transparent);
+}
+
+/* Mafs, themed as a Manim NumberPlane: blue background lines, white axes, CM numbers. */
 .MafsView {
   --mafs-bg: var(--board);
   --mafs-fg: var(--ink);
-  --mafs-origin-color: var(--muted);
-  --mafs-line-color: var(--line);
+  --mafs-origin-color: #ffffff;
+  --mafs-line-color: var(--grid);
   --mafs-red: var(--red);
   --mafs-orange: var(--orange);
   --mafs-yellow: var(--yellow);
@@ -123,11 +404,19 @@ body {
   --mafs-blue: var(--blue);
   --mafs-indigo: var(--purple);
   --mafs-violet: var(--purple);
-  --mafs-pink: var(--red);
-  font-family: var(--font-mono);
-  /* Mafs sets touch-action: none on the whole board. Our boards never pan or zoom,
-     so let a vertical swipe scroll the page; draggable points keep touch-action: none. */
+  --mafs-pink: var(--pink);
+  font-family: var(--font-display);
+  /* Mafs sets touch-action: none on the whole board. Our boards never pan or zoom, so
+     while watching, a vertical swipe on the board scrolls the page. */
   touch-action: pan-y;
+}
+/* In free play the board has draggable points. Browsers ignore touch-action on elements
+   inside an SVG, so the board itself must say none, or vertical drags become page scrolls. */
+.free-play .MafsView {
+  touch-action: none;
+}
+.MafsView .mafs-shadow {
+  stroke: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -135,8 +424,12 @@ body {
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .flash {
+    display: none;
   }
 }

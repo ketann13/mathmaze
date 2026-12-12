@@ -50,11 +50,11 @@ A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `
 
 ### Shared look (`src/blocks/shared`)
 
-`MafsBoard` (board frame: fills its container, no pan/zoom, grid styling), `Emphasis` + `emphasisOf` (highlight glow, others dim to 30%), `Pill` / `MathPill` (label pills, JetBrains Mono so widths are exact), `Arrow`, `numberParamSpec` / `snapToStep`. Use them in every block.
+`MafsBoard` (board frame: fills its container, no pan/zoom, grid styling), `Emphasis` + `emphasisOf` (Indicate on highlight, others dim to 30%), `Pill` / `MathPill` (label pills, JetBrains Mono so widths are exact), `Arrow`, `numberParamSpec` / `snapToStep`. Use them in every block.
 
 - Inside Mafs, Mafs's CSS overrides `stroke` on `<path>` and `fill` on `<text>`: set those via `style={{ … }}`, not attributes.
 - Mafs's SVG viewBox doesn't start at (0, 0): convert with `useToPx()` and keep labels in with `useBoardBounds()`, never the element size.
-- Boards get `touch-action: pan-y` (globals.css) so a swipe scrolls the page on phones; draggable points keep `none`.
+- Boards get `touch-action: pan-y` (globals.css) so a swipe on the board scrolls the page while watching. In free play the board switches to `none` (`.free-play`): browsers ignore touch-action on elements inside an SVG, so draggable points cannot opt out themselves, and with pan-y every vertical drag became a page scroll on phones.
 
 ### Scene spec (`src/engine/spec`)
 
@@ -85,28 +85,41 @@ src/config.ts        app name, theme tokens, example questions
 
 ## Design
 
-Dark, 3Blue1Brown-inspired.
+The Manim look (the engine behind 3Blue1Brown-style videos), taken from Manim's own source: black board, white Computer Modern text, Manim's palette, a thin blue NumberPlane grid, and Manim's motion. Never use the 3Blue1Brown name, logo or Pi creatures in the product.
 
-| Token | Hex | Use |
+| Token | Hex | Manim name / use |
 |---|---|---|
-| bg | `#14181c` | page background |
-| panel | `#1d232a` | side panels, cards |
-| board | `#0f1215` | the visualization board |
-| ink | `#ece8df` | main text |
-| muted | `#9aa3ab` | secondary text |
-| line | `#2c343d` | borders, grid lines |
-| blue | `#58c4dd` | curve |
-| lightBlue | `#8fb8ff` | curve (n log n) |
-| green | `#83c167` | curve |
-| yellow | `#f4d35e` | **primary action**, curve |
-| red | `#fc6255` | curve, errors |
-| purple | `#c77dff` | curve |
-| orange | `#f2a65a` | curve |
+| bg | `#0b0b0c` | page |
+| panel | `#141416` | side panels |
+| board | `#000000` | the board (Manim background) |
+| ink | `#ffffff` | WHITE: text, axes, dots |
+| muted | `#bbbbbb` | GREY_B: secondary text |
+| line | `#2a2a2d` | panel borders |
+| grid | `#1c6577` | BLUE_D, dimmed: NumberPlane lines |
+| brand / blue | `#58c4dd` | BLUE_C: primary action, curve |
+| lightBlue | `#9cdceb` | BLUE_B |
+| teal | `#5cd0b3` | TEAL_C |
+| green | `#83c167` | GREEN_C: success, curve |
+| yellow | `#f7d96f` | YELLOW_C: key values, curve |
+| red | `#fc6255` | RED_C: errors, curve |
+| purple | `#b189c6` | PURPLE_B (PURPLE_C is too dark on black) |
+| orange | `#ff862f` | ORANGE |
+| gold | `#f0ac5f` | GOLD_C |
+| pureYellow | `#ffff00` | Indicate / Flash |
 
-- Colors are defined once in `src/config.ts` (for JS, e.g. Mafs `color` props) and as CSS variables in `src/app/globals.css` (Tailwind 4 `@theme`: `bg-panel`, `text-muted`, `bg-yellow`, …). Change both together.
+- Colors are defined once in `src/config.ts` (for JS, e.g. Mafs `color` props) and as CSS variables in `src/app/globals.css` (Tailwind 4 `@theme`: `bg-panel`, `text-muted`, `text-yellow`, …). Change both together. Text in a math colour goes through `textTone(color)`.
+- Type: Computer Modern via KaTeX's `KaTeX_Main` (`font-display`) for headings, captions, board labels and numbers; Inter (`font-sans`) for small UI; JetBrains Mono only in the f(x) input. Board labels are measured with canvas `measureText` (`pillWidth`), and boards redraw once the face loads.
+- Motion = Manim's, in `globals.css` + `Emphasis.tsx`:
+  - every tween uses `smooth` (sigmoid, inflection 10) — `easeInOut` in timeline.ts; CSS uses `--smooth`;
+  - Create: new strokes draw on (`.draw-in`, needs `pathLength={1}`, solid strokes only); Arrow `drawIn` + `delayMs` for a LaggedStart;
+  - Write: labels and titles are traced in outline, then filled (`.write-in` for SVG, `.write-text` for headings);
+  - Indicate: a newly highlighted target scales up and back with a yellow flash, others dim to 30%;
+  - Flash on a right guess (12 yellow lines), Wiggle on a wrong one; FadeIn-with-shift for captions.
+  - Animation fills are `backwards`, never `forwards`/`both` on transforms: a held transform leaves an extra layer behind.
+- Component classes (`.card`, `.btn*`, `.option`) live in `@layer components` so Tailwind utilities can override them.
+- Students change values three ways in free play: drag points, sliders, and typed numbers (`#param-<id>-value`, snapped and clamped). "Try it yourself" on every step jumps to free play keeping that step's values.
 - Mafs theme variables are overridden in `globals.css` to match.
-- Fonts (`next/font/google`): Fraunces 600 for headings and captions (`font-display`), Inter for UI (`font-sans`), JetBrains Mono for numbers (`font-mono`).
-- Mobile first: must work at 360px wide. Tap targets at least 44px. Respect `prefers-reduced-motion` (global CSS rule + `usePrefersReducedMotion` for JS animation).
+- Mobile first: must work at 360px wide. Tap targets at least 44px. Respect `prefers-reduced-motion` (global CSS rule + `usePrefersReducedMotion` / matchMedia for JS animation).
 
 ## Not in v1
 

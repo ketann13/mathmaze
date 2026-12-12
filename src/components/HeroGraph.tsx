@@ -27,7 +27,7 @@ export function HeroGraph() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 top-0 h-[560px] select-none opacity-40 sm:h-[640px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_45%,black_30%,transparent_80%)]"
+      className="pointer-events-none absolute inset-x-0 top-0 h-[560px] select-none opacity-55 sm:h-[640px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_45%,black_30%,transparent_80%)]"
     >
       <Mafs
         height={640}

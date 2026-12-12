@@ -11,6 +11,8 @@ export function Arrow({
   width = 3.5,
   dashed = false,
   opacity = 1,
+  drawIn = false,
+  delayMs = 0,
 }: {
   from: vec.Vector2;
   to: vec.Vector2;
@@ -18,6 +20,10 @@ export function Arrow({
   width?: number;
   dashed?: boolean;
   opacity?: number;
+  /** Draw the shaft in, then pop the head, when it first appears. */
+  drawIn?: boolean;
+  /** Start the draw-in later (Manim's LaggedStart). */
+  delayMs?: number;
 }) {
   const toPx = useToPx();
   const [x1, y1] = toPx(from);
@@ -41,8 +47,13 @@ export function Arrow({
         strokeWidth={width}
         strokeLinecap="round"
         strokeDasharray={dashed ? "6 6" : undefined}
+        pathLength={drawIn && !dashed ? 1 : undefined}
+        className={drawIn && !dashed ? "draw-in" : undefined}
+        style={drawIn && !dashed ? { animationDelay: `${delayMs}ms` } : undefined}
       />
       <polygon
+        className={drawIn ? "pop-in" : undefined}
+        style={drawIn ? { animationDelay: `${delayMs + 700}ms` } : undefined}
         points={`${x2},${y2} ${bx - uy * half},${by + ux * half} ${bx + uy * half},${by - ux * half}`}
         fill={color}
       />

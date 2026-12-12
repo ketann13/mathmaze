@@ -6,8 +6,17 @@ import type { Action, Beat } from "@/engine/spec";
 
 export const DEFAULT_TWEEN_MS = 1200;
 
-export function easeInOut(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+
+/**
+ * Manim's default rate function `smooth` (manim/utils/rate_functions.py): a sigmoid with
+ * inflection 10, rescaled to hit 0 and 1 exactly. Slow start, quick middle, slow settle.
+ */
+export function easeInOut(t: number, inflection = 10): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const error = sigmoid(-inflection / 2);
+  return Math.min(Math.max((sigmoid(inflection * (t - 0.5)) - error) / (1 - 2 * error), 0), 1);
 }
 
 /**

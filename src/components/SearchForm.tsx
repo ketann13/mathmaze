@@ -30,7 +30,7 @@ export function SearchForm() {
         method="get"
         role="search"
         onSubmit={onSubmit}
-        className="flex flex-col gap-2 rounded-2xl border border-line bg-panel/90 p-2 shadow-2xl shadow-black/40 backdrop-blur-sm transition-colors focus-within:border-yellow/60 sm:flex-row"
+        className="flex flex-col gap-2 rounded-xl border border-[#3a3a3e] bg-black/80 p-2 backdrop-blur-sm transition-colors focus-within:border-blue sm:flex-row"
       >
         <label htmlFor="q" className="sr-only">
           Math concept
@@ -46,12 +46,9 @@ export function SearchForm() {
           autoComplete="off"
           enterKeyHint="go"
           placeholder="e.g. what is a derivative"
-          className="min-h-12 min-w-0 flex-1 bg-transparent px-3 text-lg text-ink placeholder:text-muted/70 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="min-h-12 min-w-0 flex-1 bg-transparent px-3 font-display text-xl text-ink placeholder:text-muted/60 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
-        <button
-          type="submit"
-          className="min-h-12 rounded-xl bg-yellow px-6 text-base font-semibold text-bg transition hover:brightness-105 active:translate-y-px"
-        >
+        <button type="submit" className="btn btn-primary min-h-12 px-7">
           Visualize
         </button>
       </form>
@@ -65,7 +62,7 @@ export function SearchForm() {
                 setQuery(example);
                 submit(example);
               }}
-              className="min-h-11 rounded-full border border-line bg-panel/70 px-4 text-sm text-muted transition-colors hover:border-muted hover:text-ink"
+              className="min-h-11 rounded-full border border-[#3a3a3e] bg-black/60 px-4 font-display text-base text-muted transition-colors hover:border-yellow hover:text-yellow"
             >
               {example}
             </button>

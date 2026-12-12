@@ -44,18 +44,18 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Ve
       {t > 0.02 && <Arrow from={origin} to={b} color={C.b} dashed opacity={0.25} width={2.5} />}
 
       <Emphasis state={emphasisOf("a", highlighted)} color={C.a}>
-        <Arrow from={origin} to={a} color={C.a} />
+        <Arrow from={origin} to={a} color={C.a} drawIn />
         <MathPill at={mid(origin, a)} offset={labelOffset(toPx, origin, a, aText, 1)} text={aText} color={C.a} />
       </Emphasis>
 
       <Emphasis state={emphasisOf("b", highlighted)} color={C.b}>
-        <Arrow from={tail} to={bTip} color={C.b} />
+        <Arrow from={tail} to={bTip} color={C.b} drawIn delayMs={350} />
         <MathPill at={mid(tail, bTip)} offset={labelOffset(toPx, tail, bTip, bText, 1)} text={bText} color={C.b} />
       </Emphasis>
 
       {showSum && (
         <Emphasis state={emphasisOf("sum", highlighted)} color={C.sum}>
-          <Arrow from={origin} to={sum} color={C.sum} width={4} />
+          <Arrow from={origin} to={sum} color={C.sum} width={4} drawIn />
           <MathPill at={mid(origin, sum)} offset={labelOffset(toPx, origin, sum, sumText, -1)} text={sumText} color={C.sum} />
         </Emphasis>
       )}

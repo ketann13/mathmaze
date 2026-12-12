@@ -1,7 +1,8 @@
 "use client";
 
 import { Coordinates, Mafs, useTransformContext, vec } from "mafs";
-import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { PILL } from "./style";
 import { useElementSize } from "@/lib/hooks/useElementSize";
 
 type MathRect = { x: vec.Vector2; y: vec.Vector2 };
@@ -61,12 +62,21 @@ export function MafsBoard({
   children: ReactNode;
 }) {
   const [ref, size] = useElementSize<HTMLDivElement>();
+  // Labels are measured in Computer Modern: draw again once that face has loaded.
+  const [, setFontsReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    document.fonts?.load(`${PILL.fontSize}px ${PILL.font}`).then(() => live && setFontsReady(true), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
   // No label at 0 (the axes cross there) or on the board's edge, where it would be cut off.
   const labeler = (lo: number, hi: number) => (n: number) =>
     n === 0 || n <= lo + 1e-9 || n >= hi - 1e-9 ? "" : String(n);
 
   return (
-    <div ref={ref} className="absolute inset-0">
+    <div ref={ref} className="board-intro absolute inset-0">
       {size.height > 0 && (
         <BoundsContext
           value={{

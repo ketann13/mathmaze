@@ -1,7 +1,7 @@
 "use client";
 
 import type { vec } from "mafs";
-import { colors } from "@/config";
+import { colors, textTone } from "@/config";
 import { useBoardBounds, useToPx } from "./MafsBoard";
 import { PILL, pillWidth } from "./style";
 
@@ -9,13 +9,17 @@ export type PillAnchor = "center" | "left" | "right";
 
 type PillProps = {
   text: string;
-  /** Text and border color. */
+  /** Text colour. */
   color?: string;
   fontSize?: number;
   anchor?: PillAnchor;
 };
 
-/** A label pill at pixel position (x, y). If bounds are given it stays inside them. */
+/**
+ * A board label at pixel position (x, y), Manim style: Computer Modern text on a black
+ * BackgroundRectangle (no border). Written in (outline, then fill) when it first appears.
+ * If bounds are given it stays inside them.
+ */
 export function Pill({
   x,
   y,
@@ -38,26 +42,15 @@ export function Pill({
     top = Math.min(Math.max(top, bounds.top + 4), bounds.bottom - h - 4);
   }
   return (
-    <g pointerEvents="none">
-      <rect
-        x={left}
-        y={top}
-        width={w}
-        height={h}
-        rx={PILL.radius}
-        fill={colors.panel}
-        fillOpacity={0.92}
-        stroke={color}
-        strokeOpacity={0.55}
-      />
+    <g pointerEvents="none" className="write-in" style={{ color: textTone(color) }}>
+      <rect x={left} y={top} width={w} height={h} rx={PILL.radius} fill={colors.board} fillOpacity={0.75} />
       <text
         x={left + w / 2}
-        y={top + h / 2}
+        y={top + h / 2 + 1}
         textAnchor="middle"
         dominantBaseline="central"
-        className="font-mono"
         fontSize={fontSize}
-        style={{ fill: color }}
+        style={{ fill: textTone(color), fontFamily: `${PILL.font}, Georgia, serif` }}
       >
         {text}
       </text>
@@ -65,7 +58,7 @@ export function Pill({
   );
 }
 
-/** A pill at a math point, nudged by a pixel offset. Must be inside a MafsBoard. */
+/** A label at a math point, nudged by a pixel offset. Must be inside a MafsBoard. */
 export function MathPill({
   at,
   offset = [0, 0],
