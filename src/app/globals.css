@@ -125,6 +125,9 @@ body {
   --mafs-violet: var(--purple);
   --mafs-pink: var(--red);
   font-family: var(--font-mono);
+  /* Mafs sets touch-action: none on the whole board. Our boards never pan or zoom,
+     so let a vertical swipe scroll the page; draggable points keep touch-action: none. */
+  touch-action: pan-y;
 }
 
 @media (prefers-reduced-motion: reduce) {

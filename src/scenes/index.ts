@@ -5,6 +5,7 @@
 import { validateScene, type Scene } from "@/engine/spec";
 import linearVsExponential from "./linear-vs-exponential.json";
 import mergeVsBubbleSort from "./merge-vs-bubble-sort.json";
+import whatIsADerivative from "./what-is-a-derivative.json";
 
 export type HandmadeScene = {
   spec: unknown;
@@ -24,6 +25,23 @@ export const HANDMADE_SCENES: HandmadeScene[] = [
     spec: mergeVsBubbleSort,
     example: "merge sort vs bubble sort",
     keywords: ["sort", "sorting", "sorted", "merge", "mergesort", "bubble", "bubblesort", "n log n", "nlogn", "quadratic"],
+  },
+  {
+    spec: whatIsADerivative,
+    example: "what is a derivative",
+    keywords: [
+      "derivative",
+      "derivatives",
+      "differentiate",
+      "differentiation",
+      "slope",
+      "tangent",
+      "tangent line",
+      "secant",
+      "rate of change",
+      "calculus",
+      "limit",
+    ],
   },
 ];
 

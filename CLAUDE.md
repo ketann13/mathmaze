@@ -29,7 +29,7 @@ The app name is a placeholder ("MathViz") and lives only in `APP_NAME` in `src/c
 
 `growth-compare`, `function-plotter`, `number-line`, `fraction-bars`, `vectors-2d`, `matrix-transform`, `unit-circle`, `geometry-construct`, `riemann-area`, `sequence-series`, `probability-sim`, `limit-zoom`.
 
-Built so far: `growth-compare`. Every block:
+Built so far: `growth-compare` (SVG), `function-plotter` (Mafs). Every block:
 
 - has typed props defined by a Zod schema;
 - declares its params (the player renders their controls in free play);
@@ -37,13 +37,24 @@ Built so far: `growth-compare`. Every block:
 
 ### Block contract (`src/blocks/types.ts`)
 
-A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `params(props)` (id, label, kind number/boolean, min, max, step, default), `targets(props)` (highlightable ids), `Component`, optional `Panel`, optional `supportsCustomExpression`.
+A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `params(props)`, `targets(props)` (highlightable ids), `Component`, optional `Panel`.
 
-- **Blocks never own param state.** The player owns it and passes `{ props, params, highlighted, mode }` down. That's what lets beats animate any block the same way.
-- `params` and `targets` are functions of props, because ranges depend on them (n: 1..nMax).
+- **Blocks never own param state.** The player owns it and passes `{ props, params, highlighted, mode, setParam }` down. That's what lets beats animate any block the same way.
+- `setParam` is for direct manipulation (dragging a point) and only works in `"free"` mode; the player passes a no-op during beats.
+- Param kinds: `number` (min/max/step/default), `boolean`, and `expression` (a user-typed function: `variable`, optional `constants`). Expression params are shown in free play only when `freePlay.allowCustomExpression` is true, are validated as you type with `src/lib/math/fn.ts`, and beats can't set them.
+- Read params with `numParam` / `boolParam` / `strParam` (they fall back safely).
+- `params` and `targets` are functions of props, because ranges depend on them (n: 1..nMax, x0's range from the scene).
 - During a tween, number params arrive fractional (n = 7.3). Draw them smoothly; round wherever a whole number is shown.
 - Register a new block in `src/blocks/registry.ts` (both `BLOCKS` and `blockSpecSchema`). The player and validator must never contain block-specific code.
-- Pure maths goes in its own file next to the block (e.g. `growth.ts`), with unit tests.
+- Pure maths goes in its own file next to the block (e.g. `growth.ts`, `plotter.ts`), with unit tests.
+
+### Shared look (`src/blocks/shared`)
+
+`MafsBoard` (board frame: fills its container, no pan/zoom, grid styling), `Emphasis` + `emphasisOf` (highlight glow, others dim to 30%), `Pill` / `MathPill` (label pills, JetBrains Mono so widths are exact), `Arrow`, `numberParamSpec` / `snapToStep`. Use them in every block.
+
+- Inside Mafs, Mafs's CSS overrides `stroke` on `<path>` and `fill` on `<text>`: set those via `style={{ … }}`, not attributes.
+- Mafs's SVG viewBox doesn't start at (0, 0): convert with `useToPx()` and keep labels in with `useBoardBounds()`, never the element size.
+- Boards get `touch-action: pan-y` (globals.css) so a swipe scrolls the page on phones; draggable points keep `none`.
 
 ### Scene spec (`src/engine/spec`)
 
@@ -53,7 +64,7 @@ A block's `index.ts` exports a `BlockDefinition`: `name`, `propsSchema` (Zod), `
 
 ### Handmade scenes (`src/scenes`)
 
-JSON files plus `index.ts` (keywords, an example question, and `matchScene`, a temporary keyword matcher until the LLM lands). Every scene is validated in `scenes.test.ts`, and the numbers its captions state are checked there against our own maths.
+JSON files plus `index.ts` (keywords, an example question, and `matchScene`, a temporary keyword matcher until the LLM lands). Every scene is validated in `scenes.test.ts`. Every number in every caption is checked there too: `CAPTION_NUMBERS` lists, per beat, the values computed from the scene and the block's maths, and a new scene fails the tests until it has an entry.
 
 ## Folder structure
 

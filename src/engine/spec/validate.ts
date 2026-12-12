@@ -64,6 +64,10 @@ function semanticErrors(scene: Scene): string[] {
         errors.push(`${where}: param '${action.param}' does not exist on ${type}; valid: ${paramIds}`);
         return;
       }
+      if (meta.kind === "expression") {
+        errors.push(`${where}: param '${meta.id}' is a typed expression; beats can't change it`);
+        return;
+      }
       if (meta.kind === "boolean") {
         if (typeof action.to !== "boolean") {
           errors.push(`${where}: param '${meta.id}' is true/false, got ${JSON.stringify(action.to)}`);
@@ -88,13 +92,18 @@ function semanticErrors(scene: Scene): string[] {
   });
 
   scene.freePlay.unlockedParams.forEach((id) => {
-    if (!params.some((p) => p.id === id)) {
+    const meta = params.find((p) => p.id === id);
+    if (!meta) {
       errors.push(`freePlay.unlockedParams: param '${id}' does not exist on ${type}; valid: ${paramIds}`);
+    } else if (meta.kind === "expression") {
+      errors.push(
+        `freePlay.unlockedParams: '${id}' is a typed expression; remove it and set freePlay.allowCustomExpression to true instead`,
+      );
     }
   });
 
-  if (scene.freePlay.allowCustomExpression && !block.supportsCustomExpression) {
-    errors.push(`freePlay.allowCustomExpression: ${type} does not support custom expressions; set it to false`);
+  if (scene.freePlay.allowCustomExpression && !params.some((p) => p.kind === "expression")) {
+    errors.push(`freePlay.allowCustomExpression: ${type} has no expression to type; set it to false`);
   }
 
   return errors;

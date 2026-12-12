@@ -27,7 +27,7 @@
       ]
     },
     {
-      "caption": "n = 25: 2ⁿ needs 33 million steps. n needs 25.",
+      "caption": "n = 25: 2ⁿ needs over 33 million steps. n needs 25.",
       "actions": [{ "kind": "setParam", "param": "n", "to": 25, "durationMs": 2000 }]
     },
     {

@@ -1,7 +1,31 @@
 import { describe, expect, test } from "vitest";
-import { exactSteps, formatTime, steps } from "@/blocks/growth-compare/growth";
-import { validateScene } from "@/engine/spec";
+import { formatTime, steps } from "@/blocks/growth-compare/growth";
+import { secantSlope, tangentSlope } from "@/blocks/function-plotter/plotter";
+import { validateScene, type Scene } from "@/engine/spec";
+import { makeRealFunction } from "@/lib/math/fn";
 import { HANDMADE_SCENES, matchScene } from ".";
+import { numbersIn } from "./captionNumbers";
+
+function scene(id: string): Scene {
+  const entry = HANDMADE_SCENES.find((s) => (s.spec as { id: string }).id === id);
+  if (!entry) throw new Error(`no scene ${id}`);
+  const r = validateScene(entry.spec);
+  if (!r.ok) throw new Error(r.errors.join("\n"));
+  return r.scene;
+}
+
+/** The value a beat tweens `param` to (so captions are checked against the scene's own numbers). */
+function target(s: Scene, beat: number, param: string): number {
+  const action = s.beats[beat].actions.find((a) => a.kind === "setParam" && a.param === param);
+  if (!action || action.kind !== "setParam" || typeof action.to !== "number") {
+    throw new Error(`beat ${beat + 1} does not set ${param}`);
+  }
+  return action.to;
+}
+
+const round = (v: number, digits = 0) => Number(v.toFixed(digits));
+/** "18.3 min" → 18.3 */
+const timeValue = (stepCount: number) => parseFloat(formatTime(stepCount));
 
 describe("handmade scenes", () => {
   test.each(HANDMADE_SCENES.map((s) => [s.example, s] as const))("%s is valid", (_, entry) => {
@@ -20,29 +44,76 @@ describe("matchScene", () => {
   test("matches by keywords", () => {
     expect(matchScene("linear vs exponential time complexity")?.id).toBe("linear-vs-exponential");
     expect(matchScene("Why is Merge Sort faster than bubble sort?")?.id).toBe("merge-vs-bubble-sort");
+    expect(matchScene("what is a derivative")?.id).toBe("what-is-a-derivative");
   });
 
   test("returns null when nothing matches", () => {
-    expect(matchScene("what is a derivative")).toBeNull();
+    expect(matchScene("probability of rolling a six")).toBeNull();
     expect(matchScene("")).toBeNull();
   });
 });
 
-// The handmade captions state numbers; check them against our own maths (rule 3).
-describe("caption facts", () => {
-  test("linear vs exponential", () => {
-    expect(2 ** 5 > 5 ** 2 && 2 ** 4 <= 4 ** 2).toBe(true); // passes around n = 5
-    expect(Math.round(steps("exp", 12) / steps("n2", 12))).toBe(28);
-    expect(exactSteps("exp", 25)).toBe(BigInt(33554432)); // 33 million
-    expect(formatTime(steps("exp", 40))).toBe("18.3 min");
-    expect(formatTime(steps("n", 40))).toBe("40 ns");
-    expect(formatTime(steps("exp", 50))).toBe("13 days");
-    expect(steps("exp", 30)).toBeGreaterThan(1e9); // "about a billion"
+test("numbersIn", () => {
+  expect(numbersIn("Around n = 5, 2ⁿ passes n². By n = 12 it's 28× bigger.")).toEqual([5, 12, 28]);
+  expect(numbersIn("about 50,000× apart")).toEqual([50000]);
+  expect(numbersIn("a + b = (4, 3). The bottom: −1. Slope: 2.01.")).toEqual([4, 3, -1, 2.01]);
+});
+
+/**
+ * Every number in every caption, computed from the scene and the block's maths (rule 3).
+ * One list per beat, in the order the numbers appear.
+ */
+const CAPTION_NUMBERS: Record<string, (s: Scene) => number[][]> = {
+  "linear-vs-exponential": (s) => {
+    const n2 = target(s, 1, "n");
+    const n3 = target(s, 2, "n");
+    const n4 = target(s, 3, "n");
+    const n5 = target(s, 4, "n");
+    let crossover = 2;
+    while (!(steps("exp", crossover) > steps("n2", crossover))) crossover++; // first n where 2ⁿ > n²
+    expect(steps("exp", n5 + 1) / steps("exp", n5)).toBe(2); // "add 1 to n and the work doubles"
+    return [
+      [],
+      [crossover, n2, round(steps("exp", n2) / steps("n2", n2))],
+      [n3, Math.floor(steps("exp", n3) / 1e6), steps("n", n3)], // "over 33 million"
+      [n4, round(steps("exp", n4) / 1e9 / 60), timeValue(steps("n", n4))],
+      [n5, timeValue(steps("exp", n5)), 1],
+    ];
+  },
+
+  "merge-vs-bubble-sort": (s) => {
+    const n = target(s, 1, "n");
+    const million = 1e6;
+    return [
+      [],
+      [n, steps("n2", n), steps("nlogn", n), steps("n2", n) / steps("nlogn", n)],
+      [round((steps("n2", million) / steps("nlogn", million)) / 10_000) * 10_000],
+    ];
+  },
+
+  "what-is-a-derivative": (s) => {
+    const props = s.block.props as { fn: string; x0: { default: number } };
+    const r = makeRealFunction(props.fn);
+    if (!r.ok) throw new Error(r.error);
+    const x0 = props.x0.default;
+    const slope = (beat: number) => round(secantSlope(r.f, x0, target(s, beat, "h")), 3);
+    const derivative = round(tangentSlope(r.f, x0), 3);
+    return [[slope(0)], [slope(1)], [slope(2)], [slope(3), derivative], [derivative, x0]];
+  },
+};
+
+describe("every caption number matches our maths", () => {
+  test("every handmade scene has a caption check", () => {
+    const ids = HANDMADE_SCENES.map((h) => (h.spec as { id: string }).id).sort();
+    expect(Object.keys(CAPTION_NUMBERS).sort()).toEqual(ids);
   });
 
-  test("merge vs bubble sort", () => {
-    expect(steps("n2", 16)).toBe(256);
-    expect(steps("nlogn", 16)).toBe(64);
-    expect(Math.round(steps("n2", 1e6) / steps("nlogn", 1e6) / 1000)).toBe(50); // ~50,000×
+  test.each(Object.keys(CAPTION_NUMBERS))("%s", (id) => {
+    const s = scene(id);
+    const expected = CAPTION_NUMBERS[id](s);
+    expect(expected).toHaveLength(s.beats.length);
+    s.beats.forEach((beat, i) => {
+      expect(numbersIn(beat.caption), `beat ${i + 1}: "${beat.caption}"`).toEqual(expected[i]);
+    });
   });
 });

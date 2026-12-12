@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { colors } from "@/config";
-import type { ParamMeta, TargetMeta } from "../types";
+import { numParam, type ParamMeta, type ParamValues, type TargetMeta } from "../types";
 import { CURVE_IDS, CURVE_INFO, type CurveId } from "./growth";
 
 export const growthCompareProps = z
@@ -45,7 +45,6 @@ export function orderedCurves(curves: readonly CurveId[]): CurveId[] {
 }
 
 /** Current n from the player's params, kept inside 1..nMax. May be fractional mid-tween. */
-export function currentN(props: GrowthCompareProps, params: Record<string, number | boolean>) {
-  const raw = typeof params.n === "number" ? params.n : props.nStart;
-  return Math.min(Math.max(raw, 1), props.nMax);
+export function currentN(props: GrowthCompareProps, params: ParamValues) {
+  return Math.min(Math.max(numParam(params, "n", props.nStart), 1), props.nMax);
 }

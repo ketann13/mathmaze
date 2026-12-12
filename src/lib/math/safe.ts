@@ -30,6 +30,20 @@ math.import(
     simplify: disabled("simplify"),
     derivative: disabled("derivative"),
     resolve: disabled("resolve"),
+    // Matrix builders: "range(1, 1e9)" or "zeros(1e5, 1e5)" fits in 200 characters
+    // and would freeze the tab (or a server validating a spec). We only plot numbers.
+    range: disabled("range"),
+    zeros: disabled("zeros"),
+    ones: disabled("ones"),
+    identity: disabled("identity"),
+    diag: disabled("diag"),
+    resize: disabled("resize"),
+    reshape: disabled("reshape"),
+    concat: disabled("concat"),
+    kron: disabled("kron"),
+    matrixFromRows: disabled("matrixFromRows"),
+    matrixFromColumns: disabled("matrixFromColumns"),
+    matrixFromFunction: disabled("matrixFromFunction"),
   },
   { override: true },
 );

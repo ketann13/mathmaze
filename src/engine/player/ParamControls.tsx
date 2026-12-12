@@ -1,7 +1,16 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import type { BooleanParamMeta, NumberParamMeta, ParamMeta, ParamValues } from "@/blocks/types";
+import { useState, type CSSProperties } from "react";
+import type {
+  BooleanParamMeta,
+  ExpressionParamMeta,
+  NumberParamMeta,
+  ParamMeta,
+  ParamValue,
+  ParamValues,
+} from "@/blocks/types";
+import { makeRealFunction } from "@/lib/math/fn";
+import { MAX_EXPRESSION_LENGTH } from "@/lib/math/safe";
 
 function decimals(step: number) {
   const s = String(step);
@@ -79,7 +88,68 @@ function BooleanControl({
   );
 }
 
-/** Sliders and toggles for the unlocked params. Generic over any block. */
+/**
+ * "f(x) = …" input. Validates as you type (safe math only). Only a valid expression
+ * reaches the player, so the board keeps the last valid curve while you type.
+ */
+function ExpressionControl({
+  meta,
+  value,
+  onChange,
+}: {
+  meta: ExpressionParamMeta;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  const [error, setError] = useState<string | null>(null);
+  const id = `param-${meta.id}`;
+  const errorId = `${id}-error`;
+
+  function change(next: string) {
+    setText(next);
+    const result = makeRealFunction(next, { variable: meta.variable, constants: meta.constants });
+    if (result.ok) {
+      setError(null);
+      onChange(next.trim());
+    } else {
+      setError(result.error);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <label
+        htmlFor={id}
+        className={`flex min-h-12 items-center gap-2 rounded-xl border bg-board px-3 transition-colors focus-within:border-yellow/70 ${
+          error ? "border-red/70" : "border-line"
+        }`}
+      >
+        <span className="shrink-0 font-mono text-muted">{meta.label}</span>
+        <input
+          id={id}
+          type="text"
+          value={text}
+          onChange={(e) => change(e.target.value)}
+          maxLength={MAX_EXPRESSION_LENGTH}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          inputMode="text"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+          className="min-h-11 min-w-0 flex-1 bg-transparent font-mono text-base text-ink focus:outline-none"
+        />
+      </label>
+      <p id={errorId} aria-live="polite" className="min-h-5 text-sm text-red">
+        {error ? `${error} Showing the last good one.` : ""}
+      </p>
+    </div>
+  );
+}
+
+/** Sliders, toggles and expression inputs for the unlocked params. Generic over any block. */
 export function ParamControls({
   metas,
   values,
@@ -87,12 +157,19 @@ export function ParamControls({
 }: {
   metas: ParamMeta[];
   values: ParamValues;
-  onChange: (id: string, value: number | boolean) => void;
+  onChange: (id: string, value: ParamValue) => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
       {metas.map((meta) =>
-        meta.kind === "number" ? (
+        meta.kind === "expression" ? (
+          <ExpressionControl
+            key={meta.id}
+            meta={meta}
+            value={typeof values[meta.id] === "string" ? (values[meta.id] as string) : meta.default}
+            onChange={(v) => onChange(meta.id, v)}
+          />
+        ) : meta.kind === "number" ? (
           <NumberControl
             key={meta.id}
             meta={meta}

@@ -1,8 +1,10 @@
 "use client";
 
-import { useId } from "react";
 import { colors } from "@/config";
 import { useElementSize } from "@/lib/hooks/useElementSize";
+import { Emphasis } from "../shared/Emphasis";
+import { Pill } from "../shared/Pill";
+import { emphasisOf, STROKE } from "../shared/style";
 import type { BlockViewProps } from "../types";
 import { CURVE_INFO, formatCompact, niceStep, steps, type CurveId } from "./growth";
 import { CURVE_COLORS, currentN, orderedCurves, type GrowthCompareProps } from "./schema";
@@ -37,7 +39,6 @@ function xTicks(xMax: number): number[] {
 
 export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProps<GrowthCompareProps>) {
   const [ref, { width, height }] = useElementSize<HTMLDivElement>();
-  const glowId = `glow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   const n = currentN(props, params);
   const logScale = params.logScale === true;
@@ -66,7 +67,6 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
     for (let v = step; v <= yTop + 1e-9; v += step) yTicks.push(v);
   }
 
-  const anyHighlighted = highlighted.length > 0;
   const isHi = (c: CurveId) => highlighted.includes(c);
   // Highlighted curves are drawn last so they sit on top.
   const drawOrder = [...curves].sort((a, b) => Number(isHi(a)) - Number(isHi(b)));
@@ -93,12 +93,6 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
     <div ref={ref} className="absolute inset-0">
       {width > 0 && height > 0 && (
         <svg width={width} height={height} role="img" aria-label={ariaLabel} className="block">
-          <defs>
-            <filter id={glowId} x="-10%" y="-10%" width="120%" height="120%">
-              <feGaussianBlur stdDeviation="5" />
-            </filter>
-          </defs>
-
           {/* Grid + y labels */}
           {yTicks.map((v) => (
             <g key={`y${v}`}>
@@ -156,26 +150,13 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
             const color = CURVE_COLORS[c];
             const d = path(c);
             return (
-              <g
-                key={c}
-                style={{ opacity: anyHighlighted && !hi ? 0.3 : 1, transition: "opacity 300ms ease" }}
-              >
-                {hi && d && (
-                  <path
-                    d={d}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth={10}
-                    strokeOpacity={0.45}
-                    filter={`url(#${glowId})`}
-                  />
-                )}
+              <Emphasis key={c} state={emphasisOf(c, highlighted)} color={color}>
                 {d && (
                   <path
                     d={d}
                     fill="none"
                     stroke={color}
-                    strokeWidth={hi ? 4 : 3}
+                    strokeWidth={hi ? STROKE.highlighted : STROKE.curve}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
@@ -201,16 +182,14 @@ export function GrowthCompareBoard({ props, params, highlighted }: BlockViewProp
                 >
                   {CURVE_INFO[c].label}
                 </text>
-              </g>
+              </Emphasis>
             );
           })}
 
           {/* Readout */}
-          <text x={left + 12} y={MARGIN.top + 16} className="font-mono" fontSize={15} fill={colors.ink}>
-            n = {shownN}
-          </text>
+          <Pill x={left + 12} y={MARGIN.top + 14} anchor="left" text={`n = ${shownN}`} fontSize={14} />
           {logScale && (
-            <text x={left + 12} y={MARGIN.top + 36} className="font-mono" fontSize={11} fill={colors.muted}>
+            <text x={left + 14} y={MARGIN.top + 40} className="font-mono" fontSize={11} fill={colors.muted}>
               log scale
             </text>
           )}

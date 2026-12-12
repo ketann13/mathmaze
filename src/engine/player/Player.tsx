@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { getBlock } from "@/blocks/registry";
-import { defaultParams, type ParamValues } from "@/blocks/types";
+import { defaultParams, type ParamValue, type ParamValues } from "@/blocks/types";
 import type { Scene } from "@/engine/spec";
 import { usePrefersReducedMotion } from "@/lib/hooks/usePrefersReducedMotion";
 import { ParamControls } from "./ParamControls";
@@ -32,9 +32,14 @@ export function Player({ scene }: { scene: Scene }) {
 
   const metas = useMemo(() => block.params(props), [block, props]);
   const defaults = useMemo(() => defaultParams(metas), [metas]);
+  const { unlockedParams, allowCustomExpression } = scene.freePlay;
   const unlocked = useMemo(
-    () => metas.filter((m) => scene.freePlay.unlockedParams.includes(m.id)),
-    [metas, scene.freePlay.unlockedParams],
+    () => [
+      // Typed expressions first ("f(x) ="), then sliders and toggles.
+      ...(allowCustomExpression ? metas.filter((m) => m.kind === "expression") : []),
+      ...metas.filter((m) => m.kind !== "expression" && unlockedParams.includes(m.id)),
+    ],
+    [metas, unlockedParams, allowCustomExpression],
   );
 
   const reducedMotion = usePrefersReducedMotion();
@@ -46,7 +51,7 @@ export function Player({ scene }: { scene: Scene }) {
   const [choice, setChoice] = useState<number | null>(null);
   const paramsRef = useRef(params);
 
-  function setParam(id: string, value: number | boolean) {
+  function setParam(id: string, value: ParamValue) {
     paramsRef.current = { ...paramsRef.current, [id]: value };
     setParams(paramsRef.current);
   }
@@ -112,6 +117,9 @@ export function Player({ scene }: { scene: Scene }) {
   }, []);
 
   const mode = phase === "free" ? "free" : "beats";
+  // Blocks may only change params by direct manipulation in free play.
+  const blockSetParam = phase === "free" ? setParam : () => {};
+  const view = { props, params, highlighted, mode, setParam: blockSetParam } as const;
   const { predict } = scene;
   const answered = choice !== null;
   const gotItRight = choice === predict.correctIndex;
@@ -123,7 +131,7 @@ export function Player({ scene }: { scene: Scene }) {
         aria-label="Visualization"
         className="relative h-[300px] overflow-hidden rounded-2xl border border-line bg-board sm:h-[420px] lg:row-span-2 lg:h-auto lg:min-h-[540px]"
       >
-        <Component props={props} params={params} highlighted={highlighted} mode={mode} />
+        <Component {...view} />
         {phase === "predict" && (
           <div className="absolute inset-0 flex items-center justify-center bg-board/70 backdrop-blur-[2px]">
             <p className="px-6 text-center text-muted">Make a guess first. Then watch.</p>
@@ -245,7 +253,7 @@ export function Player({ scene }: { scene: Scene }) {
       {/* Block readout */}
       {Panel && phase !== "predict" && (
         <aside aria-label="Numbers" className="rounded-2xl border border-line bg-panel p-4">
-          <Panel props={props} params={params} highlighted={highlighted} mode={mode} />
+          <Panel {...view} />
         </aside>
       )}
     </div>

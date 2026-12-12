@@ -1,15 +1,16 @@
 /**
  * The one place blocks are registered. Adding a block = add it to BLOCKS and to blockSpecSchema.
- * Planned (not built yet): function-plotter, number-line, fraction-bars, vectors-2d,
- * matrix-transform, unit-circle, geometry-construct, riemann-area, sequence-series,
- * probability-sim, limit-zoom.
+ * Planned (not built yet): number-line, fraction-bars, vectors-2d, matrix-transform,
+ * unit-circle, geometry-construct, riemann-area, sequence-series, probability-sim, limit-zoom.
  */
 import { z } from "zod";
+import { functionPlotter } from "./function-plotter";
 import { growthCompare } from "./growth-compare";
 import type { AnyBlockDefinition, BlockDefinition } from "./types";
 
 export const BLOCKS = {
   "growth-compare": growthCompare,
+  "function-plotter": functionPlotter,
 } as const;
 
 export type BlockType = keyof typeof BLOCKS;
@@ -22,7 +23,7 @@ function blockEntry<T extends BlockType, P>(type: T, def: BlockDefinition<P>) {
 /** `block` field of a scene: a discriminated union on `type`, props checked by that block's schema. */
 export const blockSpecSchema = z.discriminatedUnion(
   "type",
-  [blockEntry("growth-compare", growthCompare)],
+  [blockEntry("growth-compare", growthCompare), blockEntry("function-plotter", functionPlotter)],
   {
     error: (issue) =>
       issue.code === "invalid_union"

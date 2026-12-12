@@ -1,8 +1,10 @@
 import type { ComponentType } from "react";
 import type { z } from "zod";
 
+export type ParamValue = number | boolean | string;
+
 /** Current value of every param, keyed by param id. Owned by the player, never by a block. */
-export type ParamValues = Record<string, number | boolean>;
+export type ParamValues = Record<string, ParamValue>;
 
 export type NumberParamMeta = {
   id: string;
@@ -21,7 +23,23 @@ export type BooleanParamMeta = {
   default: boolean;
 };
 
-export type ParamMeta = NumberParamMeta | BooleanParamMeta;
+/**
+ * A user-typed expression ("type your own function"). Shown in free play only when the
+ * scene sets freePlay.allowCustomExpression. Beats can't change it. The player validates
+ * input with src/lib/math/fn.ts and only ever stores a valid expression.
+ */
+export type ExpressionParamMeta = {
+  id: string;
+  label: string;
+  kind: "expression";
+  default: string;
+  /** The free variable, e.g. "x". */
+  variable: string;
+  /** Named constants the expression may use. */
+  constants?: Record<string, number>;
+};
+
+export type ParamMeta = NumberParamMeta | BooleanParamMeta | ExpressionParamMeta;
 
 export type TargetMeta = { id: string; label: string };
 
@@ -36,6 +54,11 @@ export type BlockViewProps<P> = {
   params: ParamValues;
   highlighted: string[];
   mode: BlockMode;
+  /**
+   * Ask the player to change a param (direct manipulation: dragging a point).
+   * Only call it in "free" mode. The player stays the owner of all param state.
+   */
+  setParam: (id: string, value: ParamValue) => void;
 };
 
 export type BlockDefinition<P> = {
@@ -49,8 +72,6 @@ export type BlockDefinition<P> = {
   Component: ComponentType<BlockViewProps<P>>;
   /** Optional side-panel readout. */
   Panel?: ComponentType<BlockViewProps<P>>;
-  /** True if free play can offer "type your own function" for this block. */
-  supportsCustomExpression?: boolean;
 };
 
 /** A block with its props type erased, as the generic player and validator see it. */
@@ -58,4 +79,20 @@ export type AnyBlockDefinition = BlockDefinition<unknown>;
 
 export function defaultParams(metas: ParamMeta[]): ParamValues {
   return Object.fromEntries(metas.map((m) => [m.id, m.default]));
+}
+
+/** Read a number param, falling back when it is missing or the wrong type. */
+export function numParam(params: ParamValues, id: string, fallback: number): number {
+  const v = params[id];
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+export function boolParam(params: ParamValues, id: string, fallback = false): boolean {
+  const v = params[id];
+  return typeof v === "boolean" ? v : fallback;
+}
+
+export function strParam(params: ParamValues, id: string, fallback: string): string {
+  const v = params[id];
+  return typeof v === "string" ? v : fallback;
 }

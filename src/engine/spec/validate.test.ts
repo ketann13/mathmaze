@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import linearVsExponential from "@/scenes/linear-vs-exponential.json";
+import derivative from "@/scenes/what-is-a-derivative.json";
 import { validateScene } from "./validate";
 
 /** A fresh, valid scene to break in each test. */
@@ -83,6 +84,32 @@ describe("validateScene", () => {
     const errors = errorsOf(s);
     expect(errors.some((e) => e.startsWith("predict.options:"))).toBe(true);
     expect(errors.some((e) => e.startsWith("beats:"))).toBe(true);
+  });
+
+  test("expression params: beats can't set them, free play unlocks them via the flag", () => {
+    const s = structuredClone(derivative) as typeof derivative & Record<string, unknown>;
+    (s.beats[1].actions as unknown[])[0] = { kind: "setParam", param: "fn", to: 3 };
+    s.freePlay.unlockedParams = ["x0", "fn"];
+    expect(errorsOf(s)).toEqual([
+      "beat 2, action 1: param 'fn' is a typed expression; beats can't change it",
+      "freePlay.unlockedParams: 'fn' is a typed expression; remove it and set freePlay.allowCustomExpression to true instead",
+    ]);
+  });
+
+  test("allowCustomExpression needs a block with an expression", () => {
+    const s = scene();
+    s.freePlay.allowCustomExpression = true;
+    expect(errorsOf(s)).toEqual([
+      "freePlay.allowCustomExpression: growth-compare has no expression to type; set it to false",
+    ]);
+  });
+
+  test("rejects an unusable function", () => {
+    const s = structuredClone(derivative);
+    s.block.props.fn = "import(1)";
+    expect(errorsOf(s)).toEqual([
+      "block.props.fn: 'import(1)' is not usable: That function isn't allowed here.",
+    ]);
   });
 
   test("rejects invalid JSON text", () => {
