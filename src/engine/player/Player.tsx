@@ -81,7 +81,7 @@ export function Player({ scene }: { scene: Scene }) {
     () => beats.map((b, i) => fillPlaceholders(b.caption, block.readouts(props, paramsAtBeatStart(beats, defaults, i + 1)))),
     [beats, block, props, defaults],
   );
-  const { unlockedParams, allowCustomExpression } = scene.freePlay;
+  const { unlockedParams, allowCustomExpression, challenge } = scene.freePlay;
   const unlocked = useMemo(
     () => [
       // Typed expressions first ("f(x) ="), then sliders and toggles.
@@ -359,9 +359,26 @@ export function Player({ scene }: { scene: Scene }) {
 
         {phase === "free" && (
           <div className="flex animate-fade-up flex-col gap-4">
+            {/* Back to the guess: predict → observe → explain. Only if they guessed. */}
+            {answered && (
+              <p className="text-sm leading-relaxed text-muted">
+                You guessed <span className={gotItRight ? "text-green" : "text-yellow"}>{predict.options[choice]}</span>
+                {gotItRight ? (
+                  <> — and that&apos;s what happened.</>
+                ) : (
+                  <>
+                    . It was <span className="text-green">{predict.options[predict.correctIndex]}</span>.
+                  </>
+                )}
+              </p>
+            )}
             <div className="flex flex-col gap-2">
               <Chip tone="green">Your turn</Chip>
-              <h2 className="font-display text-3xl">Play with it</h2>
+              {challenge ? (
+                <h2 className="font-display text-2xl leading-snug">{challenge}</h2>
+              ) : (
+                <h2 className="font-display text-3xl">Play with it</h2>
+              )}
               <p className="text-sm text-muted">Move a slider or type a number. A point on the board with a halo can be dragged.</p>
             </div>
             <ParamControls metas={unlocked} values={params} onChange={setParam} />

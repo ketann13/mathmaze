@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { getBlock } from "@/blocks/registry";
+import { defaultParams, type ParamMeta } from "@/blocks/types";
 import { literalNumbers, placeholderNames, readoutsAfterBeat, withoutPlaceholders } from "./placeholders";
 import { sceneSchema, type Scene } from "./schema";
 
@@ -160,6 +161,57 @@ function semanticErrors(scene: Scene): string[] {
     errors.push(`freePlay.allowCustomExpression: ${type} has no expression to type; set it to false`);
   }
 
+  errors.push(...lessonErrors(scene, params));
+  return errors;
+}
+
+const sameText = (a: string) => a.toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * Lesson-shape rules: things that make a scene pointless even when every value is legal.
+ * A beat that "moves" a param to the value it already has shows nothing (signaling);
+ * a scene that never moves anything is a still picture; free play needs something to touch;
+ * duplicate options make the guess meaningless.
+ */
+function lessonErrors(scene: Scene, params: ParamMeta[]): string[] {
+  const errors: string[] = [];
+
+  const seen = new Map<string, number>();
+  scene.predict.options.forEach((o, i) => {
+    const first = seen.get(sameText(o));
+    if (first !== undefined) errors.push(`predict.options: option ${i + 1} repeats option ${first + 1} ('${o}')`);
+    else seen.set(sameText(o), i);
+  });
+
+  const current = defaultParams(params);
+  let moves = 0;
+  scene.beats.forEach((beat, b) => {
+    beat.actions.forEach((action, a) => {
+      if (action.kind !== "setParam") return;
+      const meta = params.find((p) => p.id === action.param);
+      if (!meta || meta.kind === "expression") return; // already reported
+      if (current[action.param] === action.to) {
+        errors.push(
+          `beat ${b + 1}, action ${a + 1}: ${action.param} is already ${String(action.to)} at this point, so nothing moves; set a different value or drop the action`,
+        );
+      } else {
+        moves++;
+      }
+      current[action.param] = action.to;
+    });
+  });
+  if (moves === 0) {
+    errors.push("beats: no beat ever changes a param, so nothing moves; at least one beat needs a setParam");
+  }
+
+  if (scene.freePlay.unlockedParams.length === 0 && !scene.freePlay.allowCustomExpression) {
+    errors.push("freePlay.unlockedParams: unlock at least one param so the student can try it themselves");
+  }
+
+  const challenge = scene.freePlay.challenge;
+  if (challenge && /[{}]/.test(challenge)) {
+    errors.push("freePlay.challenge: no {placeholders} here (values change in free play); write a task in words");
+  }
   return errors;
 }
 

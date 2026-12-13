@@ -70,6 +70,14 @@ export const LLM_PROVIDER = "gemini" as const;
  */
 export const GEMINI_MODEL = "gemini-3.8-flash";
 
+/**
+ * Gemini 3.8 Flash thinks at low, medium (its default) or high; "minimal" is an error.
+ * Google recommends medium for tool calls; low is faster. Set explicitly so a change of
+ * model default doesn't silently change latency. Temperature is deliberately never sent:
+ * Gemini 3.6+ ignores it and later models reject it.
+ */
+export const GEMINI_THINKING_LEVEL: "low" | "medium" | "high" = "medium";
+
 /** LLM generations allowed per day across everyone (cache hits don't count). */
 export const DAILY_GENERATION_CAP = 300;
 /** LLM generations allowed per IP per hour (cache hits don't count). */

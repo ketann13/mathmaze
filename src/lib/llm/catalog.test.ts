@@ -31,3 +31,18 @@ test("the schema sent to the provider has no oneOf, const or prefixItems", () =>
   expect(text).not.toMatch(/"oneOf"|"const"|"prefixItems"|"\$schema"|"propertyNames"/);
   expect(text).toContain('"anyOf"');
 });
+
+test("records keep their value schema; booleans and patterns are dropped", () => {
+  const out = simplifySchema({
+    type: "object",
+    additionalProperties: false,
+    properties: { c: { type: "object", propertyNames: { pattern: "^a" }, additionalProperties: { type: "number" } } },
+  });
+  expect(out).toEqual({ type: "object", properties: { c: { type: "object", additionalProperties: { type: "number" } } } });
+});
+
+test("the scene schema tells the model about placeholders and the challenge", () => {
+  const text = JSON.stringify(sceneJsonSchema());
+  expect(text).toContain("{readout} placeholders");
+  expect(text).toContain('"challenge"');
+});

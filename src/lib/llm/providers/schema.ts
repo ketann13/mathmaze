@@ -6,7 +6,12 @@
 
 type Json = Record<string, unknown>;
 
-const DROP = new Set(["$schema", "propertyNames", "default", "pattern", "additionalProperties", "$id"]);
+/**
+ * Gemini's structured-output docs list: type, title, description, properties, required,
+ * additionalProperties, enum, format, minimum, maximum, items, prefixItems, minItems,
+ * maxItems (anyOf in examples). Not listed: oneOf, const, pattern, propertyNames.
+ */
+const DROP = new Set(["$schema", "propertyNames", "default", "pattern", "$id"]);
 /** Bigger than any real bound: Zod's "safe integer" limits. */
 const HUGE = 1e15;
 
@@ -23,6 +28,8 @@ export function simplifySchema(node: unknown): unknown {
       const first = value[0] as Json | undefined;
       out.items = simplifySchema(first ?? {});
     } else if (key === "items" && typeof value === "boolean") continue;
+    // Keep a record's value schema ({ k: number }); a bare true/false adds nothing.
+    else if (key === "additionalProperties" && typeof value === "boolean") continue;
     else if ((key === "maximum" || key === "minimum") && typeof value === "number" && Math.abs(value) > HUGE) continue;
     else if (key === "properties" && value && typeof value === "object") {
       out.properties = Object.fromEntries(Object.entries(value as Json).map(([k, v]) => [k, simplifySchema(v)]));

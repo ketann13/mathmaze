@@ -142,3 +142,38 @@ describe("every caption number matches our maths", () => {
     });
   });
 });
+
+/** The free-play challenges have real answers inside the unlocked ranges. */
+describe("challenges are answerable", () => {
+  test("2ⁿ passes n² for good at 5 (and on a log scale 2ⁿ is a straight line)", () => {
+    const passedForGood = (n: number) => Array.from({ length: 50 - n + 1 }, (_, i) => n + i).every((k) => steps("exp", k) > steps("n2", k));
+    let n = 1;
+    while (!passedForGood(n)) n++;
+    expect(n).toBe(5);
+    const slope = (k: number) => Math.log10(steps("exp", k + 1)) - Math.log10(steps("exp", k));
+    expect(slope(3)).toBeCloseTo(slope(40), 9);
+  });
+
+  test("n² first takes 3× the steps of n log n at n = 10", () => {
+    let n = 2;
+    while (steps("n2", n) < 3 * steps("nlogn", n)) n++;
+    expect(n).toBe(10);
+  });
+
+  test("x² has a flat tangent inside x₀'s range", () => {
+    const r = makeRealFunction("x^2");
+    if (!r.ok) throw new Error(r.error);
+    expect(tangentSlope(r.f, 0)).toBeCloseTo(0, 6);
+  });
+
+  test("sin θ = 0.5 at two angles in one turn", () => {
+    const hits = Array.from({ length: 361 }, (_, d) => d).filter((d) => Math.abs(pointAt(d)[1] - 0.5) < 1e-9);
+    expect(hits).toEqual([30, 150]);
+  });
+
+  test("a + b can point straight up with whole parts in range", () => {
+    const sum = add([3, 1], [-3, 2]);
+    expect(sum[0]).toBe(0);
+    expect(sum[1]).toBeGreaterThan(0);
+  });
+});

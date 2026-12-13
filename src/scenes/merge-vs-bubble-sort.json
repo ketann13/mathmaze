@@ -31,5 +31,5 @@
       "actions": [{ "kind": "setParam", "param": "n", "to": 50, "durationMs": 2200 }]
     }
   ],
-  "freePlay": { "unlockedParams": ["n", "logScale"], "allowCustomExpression": false }
+  "freePlay": { "unlockedParams": ["n", "logScale"], "allowCustomExpression": false, "challenge": "Find the smallest n where n² takes at least 3× the steps of n log n." }
 }

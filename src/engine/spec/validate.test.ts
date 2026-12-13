@@ -170,3 +170,42 @@ describe("caption placeholders and numbers", () => {
     expect(validateScene(s).ok).toBe(true);
   });
 });
+
+describe("lesson shape", () => {
+  test("a beat that sets a param to the value it already has is a no-op", () => {
+    const s = scene();
+    s.beats[1].actions[1] = { kind: "setParam", param: "n", to: 4, durationMs: 2000 }; // beat 1 already went to 4
+    s.beats[1].caption = "Then 2ⁿ pulls ahead of n².";
+    expect(errorsOf(s)).toEqual([
+      "beat 2, action 2: n is already 4 at this point, so nothing moves; set a different value or drop the action",
+    ]);
+  });
+
+  test("a scene that never moves anything is rejected", () => {
+    const s = scene();
+    s.beats = s.beats.slice(0, 2).map(() => ({ caption: "Look at 2ⁿ.", actions: [{ kind: "highlight", target: "exp" }] }));
+    expect(errorsOf(s)).toEqual(["beats: no beat ever changes a param, so nothing moves; at least one beat needs a setParam"]);
+  });
+
+  test("every beat needs an action", () => {
+    const s = scene();
+    s.beats[0].actions = [];
+    expect(errorsOf(s)[0]).toMatch(/^beat 1, actions: a beat needs at least one action/);
+  });
+
+  test("options must differ", () => {
+    const s = scene();
+    s.predict.options = ["n²", "2ⁿ", " N² "];
+    // Options are trimmed before the check, and case doesn't matter.
+    expect(errorsOf(s)).toEqual(["predict.options: option 3 repeats option 1 ('N²')"]);
+  });
+
+  test("free play needs a control; the challenge is plain words", () => {
+    const s = scene();
+    s.freePlay = { unlockedParams: [], allowCustomExpression: false, challenge: "Find where {exp.steps} passes a million." } as typeof s.freePlay;
+    expect(errorsOf(s)).toEqual([
+      "freePlay.unlockedParams: unlock at least one param so the student can try it themselves",
+      "freePlay.challenge: no {placeholders} here (values change in free play); write a task in words",
+    ]);
+  });
+});

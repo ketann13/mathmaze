@@ -52,5 +52,5 @@
       ]
     }
   ],
-  "freePlay": { "unlockedParams": ["x0", "h"], "allowCustomExpression": true }
+  "freePlay": { "unlockedParams": ["x0", "h"], "allowCustomExpression": true, "challenge": "Drag x₀ until the tangent is flat. What's the slope there? Then type your own f(x)." }
 }

@@ -4,8 +4,15 @@
  *
  * The key is read from the environment (GEMINI_API_KEY, from .env.local) and never logged.
  */
-import { ApiError, FunctionCallingConfigMode, GoogleGenAI, type FunctionDeclaration } from "@google/genai";
-import { GEMINI_MODEL } from "@/config";
+import {
+  ApiError,
+  FunctionCallingConfigMode,
+  GoogleGenAI,
+  ThinkingLevel,
+  type FunctionDeclaration,
+  type GenerateContentResponse,
+} from "@google/genai";
+import { GEMINI_MODEL, GEMINI_THINKING_LEVEL } from "@/config";
 import { sceneJsonSchema } from "../catalog";
 import { looseBlockSchema, simplifySchema } from "./schema";
 import {
@@ -50,6 +57,26 @@ function isSchemaRejection(err: unknown): boolean {
   );
 }
 
+const THINKING: Record<typeof GEMINI_THINKING_LEVEL, ThinkingLevel> = {
+  low: ThinkingLevel.LOW,
+  medium: ThinkingLevel.MEDIUM,
+  high: ThinkingLevel.HIGH,
+};
+
+/**
+ * Why a response has no usable tool call, in words the retry can act on. Gemini's docs:
+ * MALFORMED_FUNCTION_CALL usually means text was written before the call.
+ */
+function noCallProblem(response: GenerateContentResponse): string {
+  const candidate = response.candidates?.[0];
+  const reason = candidate?.finishReason ?? response.promptFeedback?.blockReason ?? "no candidate";
+  const text = response.text?.trim();
+  if (String(reason) === "MALFORMED_FUNCTION_CALL") {
+    return "Your reply was not a valid tool call (MALFORMED_FUNCTION_CALL). Reply with exactly one create_scene (or cannot_visualize) call and no text before it; arguments must be plain JSON matching the schema.";
+  }
+  return `Your reply had no tool call (finish reason ${String(reason)}${text ? `; it was text: "${text.slice(0, 120)}"` : ""}). Reply with exactly one create_scene or cannot_visualize call and no text.`;
+}
+
 export class GeminiProvider implements LLMProvider {
   readonly name = "gemini";
   readonly model: string;
@@ -84,15 +111,18 @@ export class GeminiProvider implements LLMProvider {
       }
     }
 
+    const meta = response.usageMetadata;
     const usage = {
       latencyMs: Date.now() - started,
-      inputTokens: response.usageMetadata?.promptTokenCount,
-      outputTokens: response.usageMetadata?.candidatesTokenCount,
+      inputTokens: meta?.promptTokenCount,
+      outputTokens: meta?.candidatesTokenCount,
+      cachedTokens: meta?.cachedContentTokenCount,
+      thinkingTokens: meta?.thoughtsTokenCount,
     };
     const call = response.functionCalls?.[0];
     if (!call) {
-      // Mode ANY should make this impossible; treat it like a malformed scene so the retry runs.
-      return { kind: "scene", json: null, usage };
+      // Mode ANY makes this rare; say what went wrong so the retry can fix it.
+      return { kind: "scene", json: null, usage, problem: noCallProblem(response) };
     }
     if (call.name === CANNOT_VISUALIZE) {
       const args = (call.args ?? {}) as { reason?: unknown; closestBlock?: unknown };
@@ -106,7 +136,7 @@ export class GeminiProvider implements LLMProvider {
     return { kind: "scene", json: call.args ?? null, usage };
   }
 
-  private call(input: ProviderInput) {
+  private call(input: ProviderInput): Promise<GenerateContentResponse> {
     return this.ai().models.generateContent({
       model: this.model,
       contents: userMessage(input),
@@ -114,6 +144,8 @@ export class GeminiProvider implements LLMProvider {
         systemInstruction: input.system,
         tools: [{ functionDeclarations: declarations(this.level) }],
         toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY } },
+        thinkingConfig: { thinkingLevel: THINKING[GEMINI_THINKING_LEVEL] },
+        // No temperature/topP/topK: ignored by Gemini 3.6+, rejected by later models.
         abortSignal: input.signal,
       },
     });

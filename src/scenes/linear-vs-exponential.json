@@ -42,5 +42,5 @@
       "actions": [{ "kind": "setParam", "param": "n", "to": 50, "durationMs": 1800 }]
     }
   ],
-  "freePlay": { "unlockedParams": ["n", "logScale"], "allowCustomExpression": false }
+  "freePlay": { "unlockedParams": ["n", "logScale"], "allowCustomExpression": false, "challenge": "Find the n where 2ⁿ passes n² for good. Then turn on Log scale: which curve becomes a straight line?" }
 }

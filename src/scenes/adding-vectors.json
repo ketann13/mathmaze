@@ -43,5 +43,5 @@
       ]
     }
   ],
-  "freePlay": { "unlockedParams": ["ax", "ay", "bx", "by"], "allowCustomExpression": false }
+  "freePlay": { "unlockedParams": ["ax", "ay", "bx", "by"], "allowCustomExpression": false, "challenge": "Make a + b point straight up. Is there more than one way to do it?" }
 }

@@ -4,7 +4,36 @@
  */
 
 /** Phrases that don't change what is being asked. Whole words only. */
-const FILLER = ["what is", "whats", "explain", "show me", "how does", "a", "the"];
+const FILLER = [
+  "what is",
+  "whats",
+  "what are",
+  "explain",
+  "show me",
+  "how does",
+  "how do",
+  "tell me about",
+  "help me understand",
+  "can you",
+  "could you",
+  "please",
+  "a",
+  "the",
+];
+
+const SUPERSCRIPT: Record<string, string> = {
+  "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "ⁿ": "n",
+};
+
+/** Same maths, different spelling: "x cubed", "x³" and "x^3" all become "x^3". */
+function sameMaths(s: string): string {
+  return s
+    .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, (run) => `^${[...run].map((c) => SUPERSCRIPT[c]).join("")}`)
+    .replace(/\s+squared\b/g, "^2")
+    .replace(/\s+cubed\b/g, "^3")
+    .replace(/\b(?:versus|vs\.?)(?=\s|$)/g, "vs")
+    .replace(/\bmaths\b/g, "math");
+}
 
 /** Characters kept besides letters, digits and spaces: maths, not punctuation. */
 const MATH = "\\^+\\-−*×·/÷=<>≤≥≠()\\[\\]!%√π∞∫∑";
@@ -15,9 +44,7 @@ const TIGHT = /\s*([=^*/+×÷<>≤≥≠])\s*/g;
 const DECIMAL = "\u0000";
 
 export function normalizeQuestion(question: string): string {
-  let s = question
-    .toLowerCase()
-    .trim()
+  let s = sameMaths(question.toLowerCase().trim())
     // "what's" → "whats": apostrophes join, they don't split.
     .replace(/['’]/g, "")
     // Keep a decimal point (1.5), drop every other full stop.

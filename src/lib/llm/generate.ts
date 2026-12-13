@@ -42,6 +42,9 @@ export type GenerateResult = {
   failure?: string;
   inputTokens: number;
   outputTokens: number;
+  /** Of inputTokens, how many came from the provider's prompt cache. */
+  cachedTokens: number;
+  thinkingTokens: number;
 };
 
 export type GenerateOptions = {
@@ -79,6 +82,8 @@ export async function generateScene(question: string, opts: GenerateOptions = {}
   const errors: string[][] = [];
   let tokensIn = 0;
   let tokensOut = 0;
+  let tokensCached = 0;
+  let tokensThinking = 0;
   let blockPicked: string | undefined;
   let outcome: GenerateOutcome = "fallback";
   let scene: Scene | null = null;
@@ -97,9 +102,17 @@ export async function generateScene(question: string, opts: GenerateOptions = {}
       );
       tokensIn += result.usage.inputTokens ?? 0;
       tokensOut += result.usage.outputTokens ?? 0;
+      tokensCached += result.usage.cachedTokens ?? 0;
+      tokensThinking += result.usage.thinkingTokens ?? 0;
       if (result.kind === "cannot") {
         cannot = result;
         break;
+      }
+      if (result.problem) {
+        // No usable tool call: tell the model what went wrong, not "expected object".
+        errors.push([result.problem]);
+        previous = undefined;
+        continue;
       }
       blockPicked = blockOf(result.json) ?? blockPicked;
       const checked = validateScene(result.json);
@@ -140,6 +153,8 @@ export async function generateScene(question: string, opts: GenerateOptions = {}
     failure,
     inputTokens: tokensIn,
     outputTokens: tokensOut,
+    cachedTokens: tokensCached,
+    thinkingTokens: tokensThinking,
   };
 
   log(
@@ -149,7 +164,7 @@ export async function generateScene(question: string, opts: GenerateOptions = {}
       latencyMs: result.latencyMs,
       outcome,
       shown: source === "llm" ? `llm:${scene?.block.type}` : source === "matcher" ? `matcher:${scene?.id}` : "none",
-      tokens: { in: tokensIn, out: tokensOut },
+      tokens: { in: tokensIn, cached: tokensCached, thinking: tokensThinking, out: tokensOut },
       ...(errors.length ? { validatorErrors: errors } : {}),
       ...(cannot ? { cannot: cannot.reason } : {}),
       ...(failure ? { failure } : {}),

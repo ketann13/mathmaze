@@ -6,6 +6,7 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { GEMINI_THINKING_LEVEL } from "@/config";
 import { generateScene, type GenerateResult } from "@/lib/llm/generate";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -83,9 +84,15 @@ async function main() {
   const labels = (l: Label) => rows.filter((x) => x.label === l).length;
   const model = rows[0]?.r.model ?? "?";
   const summary = [
-    `model ${model}, ${rows.length} questions`,
+    `model ${model} (thinking ${GEMINI_THINKING_LEVEL}), ${rows.length} questions`,
     `ok ${count("ok")} | retry_ok ${count("retry_ok")} | fallback ${count("fallback")} | cannot ${count("cannot")} | error ${count("error")}`,
     `median latency ${(median(rows.map((x) => x.r.latencyMs)) / 1000).toFixed(1)}s`,
+    (() => {
+      const sum = (f: (r: GenerateResult) => number) => rows.reduce((t, x) => t + f(x.r), 0);
+      const input = sum((r) => r.inputTokens);
+      const cached = sum((r) => r.cachedTokens);
+      return `tokens: ${input} in (${input ? Math.round((100 * cached) / input) : 0}% from Gemini's prompt cache), ${sum((r) => r.thinkingTokens)} thinking, ${sum((r) => r.outputTokens)} out`;
+    })(),
     `correct scene ${labels("correct scene")} | honest cannot ${labels("honest cannot")} | wrong forced match ${labels("wrong forced match")} | missed (cannot) ${labels("missed (cannot)")}`,
   ];
   const last2 = rows.slice(-2).map((x) => x.r.outcome === "cannot");
@@ -105,8 +112,8 @@ async function main() {
     "",
     "## Per question",
     "",
-    "| # | Question | Outcome | Block picked | Shown | Label | Latency | Validator errors / reason |",
-    "|---|---|---|---|---|---|---|---|",
+    "| # | Question | Outcome | Block picked | Shown | Label | Latency | Tokens in / cached / thinking / out | Validator errors / reason |",
+    "|---|---|---|---|---|---|---|---|---|",
     ...rows.map((x, i) => {
       const shown = x.r.source === "llm" ? `${x.r.scene?.block.type}` : x.r.source === "matcher" ? `matcher: ${x.r.scene?.id}` : "—";
       const detail = [
@@ -116,7 +123,7 @@ async function main() {
       ]
         .filter(Boolean)
         .join("<br>");
-      return `| ${i + 1} | ${cell(x.q)} | ${x.r.outcome} | ${x.r.blockPicked ?? "—"} | ${shown} | ${x.label} | ${(x.r.latencyMs / 1000).toFixed(1)}s | ${cell(detail) || "—"} |`;
+      return `| ${i + 1} | ${cell(x.q)} | ${x.r.outcome} | ${x.r.blockPicked ?? "—"} | ${shown} | ${x.label} | ${(x.r.latencyMs / 1000).toFixed(1)}s | ${x.r.inputTokens} / ${x.r.cachedTokens} / ${x.r.thinkingTokens} / ${x.r.outputTokens} | ${cell(detail) || "—"} |`;
     }),
     "",
     "## Wrong forced matches",
