@@ -72,11 +72,11 @@ export const GEMINI_MODEL = "gemini-3.8-flash";
 
 /**
  * Gemini 3.8 Flash thinks at low, medium (its default) or high; "minimal" is an error.
- * Google recommends medium for tool calls; low is faster. Set explicitly so a change of
- * model default doesn't silently change latency. Temperature is deliberately never sent:
+ * Measured on our prompt (Dec 2026): medium takes 10–60 s, so a third of questions ran past
+ * the 30 s budget; low takes about 5 s, which leaves room for the retry. Temperature is deliberately never sent:
  * Gemini 3.6+ ignores it and later models reject it.
  */
-export const GEMINI_THINKING_LEVEL: "low" | "medium" | "high" = "medium";
+export const GEMINI_THINKING_LEVEL: "low" | "medium" | "high" = "low";
 
 /** LLM generations allowed per day across everyone (cache hits don't count). */
 export const DAILY_GENERATION_CAP = 300;

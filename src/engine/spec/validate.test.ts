@@ -130,7 +130,7 @@ describe("caption placeholders and numbers", () => {
     const s = scene();
     s.beats[2].caption = "n = 25: 2ⁿ needs 33,554,432 steps.";
     expect(errorsOf(s)).toEqual([
-      `beat 3, caption: writes the number 33554432, but a caption may only write out a number its own beat sets (this beat sets n → 25). Use a placeholder for anything computed, or reword without the number; ${VALID}`,
+      `beat 3, caption: writes the number 33554432, but a caption may only write out a number its own beat sets (this beat sets n → 25). Here 33554432 is the value of {exp.steps}: write the one you mean instead. Use a placeholder for anything computed, or reword without the number; ${VALID}`,
     ]);
   });
 
@@ -149,6 +149,15 @@ describe("caption placeholders and numbers", () => {
     const s = scene();
     s.beats[0].caption = "Compare x^2, n², 2ⁿ and log2 n.";
     expect(validateScene(s).ok).toBe(true);
+  });
+
+  test("the scene's own formula may be named; other numbers still may not", () => {
+    const s = structuredClone(derivative) as typeof derivative & Record<string, unknown>;
+    s.block.props.fn = "1/x";
+    s.beats[1].caption = "Look at 1/x here. Slope: {secant.slope}.";
+    expect(validateScene(s).ok).toBe(true);
+    s.beats[1].caption = "Look at 1/x here. Slope: 7.";
+    expect(errorsOf(s)[0]).toContain("writes the number 7");
   });
 
   test("a stray brace is caught", () => {

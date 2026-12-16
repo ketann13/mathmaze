@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { GEMINI_THINKING_LEVEL } from "@/config";
+import { filledCaptions } from "@/engine/spec";
 import { generateScene, type GenerateResult } from "@/lib/llm/generate";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -49,12 +50,17 @@ const QUESTIONS: [string, Expect][] = [
   ["who won the cricket world cup", ["cannot"]],
 ];
 
-type Label = "correct scene" | "honest cannot" | "wrong forced match" | "missed (cannot)";
+type Label = "correct scene" | "honest cannot" | "wrong forced match" | "related fallback" | "missed";
 
-/** Judge what the student would SEE (a fallback scene counts as shown). */
+/**
+ * Judge what the student would SEE. A block match is checked automatically; whether the
+ * lesson really answers the question still needs a human read. A matcher lesson never counts
+ * as correct: it's "related" at best. A failed call is never an honest "cannot".
+ */
 function label(r: GenerateResult, expect: Expect): Label {
   const shown = r.scene?.block.type as Block | undefined;
-  if (!shown) return expect.includes("cannot") ? "honest cannot" : "missed (cannot)";
+  if (!shown) return r.outcome === "cannot" && expect.includes("cannot") ? "honest cannot" : "missed";
+  if (r.source === "matcher") return expect.includes(shown) ? "related fallback" : "wrong forced match";
   return expect.includes(shown) ? "correct scene" : "wrong forced match";
 }
 
@@ -93,7 +99,7 @@ async function main() {
       const cached = sum((r) => r.cachedTokens);
       return `tokens: ${input} in (${input ? Math.round((100 * cached) / input) : 0}% from Gemini's prompt cache), ${sum((r) => r.thinkingTokens)} thinking, ${sum((r) => r.outputTokens)} out`;
     })(),
-    `correct scene ${labels("correct scene")} | honest cannot ${labels("honest cannot")} | wrong forced match ${labels("wrong forced match")} | missed (cannot) ${labels("missed (cannot)")}`,
+    `correct scene ${labels("correct scene")} | honest cannot ${labels("honest cannot")} | wrong forced match ${labels("wrong forced match")} | related fallback ${labels("related fallback")} | missed ${labels("missed")}`,
   ];
   const last2 = rows.slice(-2).map((x) => x.r.outcome === "cannot");
   if (!last2.every(Boolean)) summary.push("⚠ the last 2 (not maths) must be cannot_visualize, and weren't");
@@ -108,7 +114,7 @@ async function main() {
     ...summary.map((s) => `- ${s}`),
     "",
     "Outcomes: **ok** valid first try · **retry_ok** valid after one retry with the validator's errors · **fallback** invalid twice, matcher shown · **cannot** the model said no block fits · **error** call failed or timed out.",
-    "Labels judge what the student sees: **correct scene** a block that fits · **honest cannot** nothing shown where nothing fits · **wrong forced match** a scene from a block that doesn't fit · **missed (cannot)** nothing shown though a block fits.",
+    "Labels judge what the student sees: **correct scene** a block that fits · **honest cannot** nothing shown where nothing fits · **wrong forced match** a scene from a block that doesn't fit · **related fallback** a handmade lesson on the same block, not the question itself · **missed** nothing shown though a block fits, or the call failed.",
     "",
     "## Per question",
     "",
@@ -126,6 +132,26 @@ async function main() {
       return `| ${i + 1} | ${cell(x.q)} | ${x.r.outcome} | ${x.r.blockPicked ?? "—"} | ${shown} | ${x.label} | ${(x.r.latencyMs / 1000).toFixed(1)}s | ${x.r.inputTokens} / ${x.r.cachedTokens} / ${x.r.thinkingTokens} / ${x.r.outputTokens} | ${cell(detail) || "—"} |`;
     }),
     "",
+    "## AI scenes, as the student reads them",
+    "",
+    ...rows
+      .filter((x) => x.r.source === "llm" && x.r.scene)
+      .flatMap((x) => {
+        const s = x.r.scene!;
+        return [
+          `### ${x.q} → ${s.title}`,
+          "",
+          `\`${JSON.stringify(s.block)}\``,
+          "",
+          `Guess: ${s.predict.question} (${s.predict.options.map((o, i) => (i === s.predict.correctIndex ? `**${o}**` : o)).join(" / ")})`,
+          `Right: ${s.predict.ifRight} Wrong: ${s.predict.ifWrong}`,
+          "",
+          ...filledCaptions(s).map((c, i) => `${i + 1}. ${c}`),
+          "",
+          `Challenge: ${s.freePlay.challenge ?? "none"}`,
+          "",
+        ];
+      }),
     "## Wrong forced matches",
     "",
     ...(rows.some((x) => x.label === "wrong forced match")

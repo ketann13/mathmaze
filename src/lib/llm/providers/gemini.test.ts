@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 describe("GeminiProvider", () => {
-  test("sends the two tools with mode ANY, medium thinking and no temperature; reads create_scene", async () => {
+  test("sends the two tools with mode ANY, low thinking and no temperature; reads create_scene", async () => {
     const sent = fakeGemini([{ json: call("create_scene", derivative) }]);
     const r = await new GeminiProvider("gemini-3.8-flash").generateScene({ system: "SYSTEM", question: "what is a derivative" });
 
@@ -58,7 +58,7 @@ describe("GeminiProvider", () => {
     expect(JSON.stringify(tools[0].functionDeclarations[0].parametersJsonSchema)).not.toMatch(/"oneOf"|"const"|"prefixItems"/);
     expect(body.toolConfig).toEqual({ functionCallingConfig: { mode: "ANY" } });
     const gen = body.generationConfig as Record<string, unknown>;
-    expect(gen.thinkingConfig).toEqual({ thinkingLevel: "MEDIUM" });
+    expect(gen.thinkingConfig).toEqual({ thinkingLevel: "LOW" });
     expect(gen).not.toHaveProperty("temperature");
   });
 

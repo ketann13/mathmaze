@@ -46,6 +46,11 @@ function captionErrors(scene: Scene): string[] {
   const valid = Object.keys(readoutsAfterBeat(scene, 0));
   const validList = valid.map((n) => `{${n}}`).join(", ");
 
+  // The scene's own formula ("1/x") is a name for the curve, not a computed number.
+  const formulas = block
+    .params(scene.block.props)
+    .flatMap((p) => (p.kind === "expression" && /[a-z]/i.test(p.default) ? [p.default] : []));
+
   scene.beats.forEach((beat, b) => {
     const where = `beat ${b + 1}, caption`;
     for (const name of new Set(placeholderNames(beat.caption))) {
@@ -61,13 +66,24 @@ function captionErrors(scene: Scene): string[] {
     const set = beat.actions.flatMap((a) =>
       a.kind === "setParam" && typeof a.to === "number" ? [{ param: a.param, to: a.to }] : [],
     );
-    for (const n of new Set(literalNumbers(handWritten))) {
+    const prose = formulas.reduce((text, f) => text.replaceAll(f, " "), handWritten);
+    for (const n of new Set(literalNumbers(prose))) {
       if (set.some((s) => Math.abs(s.to - n) < 1e-9)) continue;
+      // The usual slip is naming a param's current value ("at x = 2"): point at its placeholder.
+      const same = Object.entries(readoutsAfterBeat(scene, b))
+        .filter(([, v]) => {
+          const shown = literalNumbers(v);
+          return shown.length === 1 && Math.abs(shown[0] - n) < 1e-9;
+        })
+        .map(([name]) => `{${name}}`)
+        .slice(0, 4);
+      const hint = same.length ? `Here ${fmtNum(n)} is the value of ${same.join(" or ")}: write the one you mean instead. ` : "";
       const sets = set.length
         ? `this beat sets ${set.map((s) => `${s.param} → ${fmtNum(s.to)}`).join(", ")}`
         : "this beat sets no number";
       errors.push(
         `${where}: writes the number ${fmtNum(n)}, but a caption may only write out a number its own beat sets (${sets}). ` +
+          hint +
           `Use a placeholder for anything computed, or reword without the number; valid: ${validList}`,
       );
     }
