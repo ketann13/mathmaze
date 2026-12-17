@@ -26,7 +26,7 @@ export const actionSchema = z.discriminatedUnion("kind", [setParamActionSchema, 
 
 export const beatSchema = z.object({
   caption: caption.describe(
-    "one idea, plain words, what to look at. Computed numbers ONLY as {readout} placeholders; a number may be written out only if this beat sets a param to it",
+    "one idea, plain words, what to look at. Computed numbers ONLY as {readout} placeholders; given numbers (a param value, a number in the props) may be written out",
   ),
   actions: z
     .array(actionSchema)
@@ -38,7 +38,7 @@ export const beatSchema = z.object({
 export const predictSchema = z.object({
   question: z.string().trim().min(1).max(160).describe("asked before anything moves; the beats must show the answer"),
   options: z
-    .array(z.string().trim().min(1).max(60))
+    .array(z.string().trim().min(1).max(80))
     .min(2)
     .max(4)
     .describe("2–4 short options; one is the tempting wrong answer most students would pick"),

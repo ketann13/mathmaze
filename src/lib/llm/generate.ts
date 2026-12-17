@@ -6,6 +6,7 @@
 import { GENERATION_TIMEOUT_MS } from "@/config";
 import { validateScene, type Scene } from "@/engine/spec";
 import { matchScene } from "@/scenes";
+import { repairScene } from "./repair";
 import { systemPrompt } from "./prompt";
 import { getProvider, type LLMProvider, type ProviderResult } from "./providers";
 
@@ -115,13 +116,14 @@ export async function generateScene(question: string, opts: GenerateOptions = {}
         continue;
       }
       blockPicked = blockOf(result.json) ?? blockPicked;
-      const checked = validateScene(result.json);
+      const json = repairScene(result.json);
+      const checked = validateScene(json);
       if (checked.ok) {
         scene = checked.scene;
         outcome = attempt === 0 ? "ok" : "retry_ok";
       } else {
         errors.push(checked.errors);
-        previous = result.json;
+        previous = json;
       }
     }
     if (cannot) outcome = "cannot";

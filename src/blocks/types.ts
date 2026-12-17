@@ -76,6 +76,8 @@ export type BlockDefinition<P> = {
   goodFor: string;
   notFor: string;
   propsSchema: z.ZodType<P>;
+  /** Numbers that are part of the picture itself, so captions may write them out (the unit circle's radius, 1). */
+  given?: number[];
   /** Param metadata. A function of props, because ranges can depend on them (n: 1..nMax). */
   params: (props: P) => ParamMeta[];
   /** Ids a beat may highlight, given these props. */

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { colors } from "@/config";
-import { makeRealFunction } from "@/lib/math/fn";
+import { makeRealFunction, type RealFn } from "@/lib/math/fn";
 import { fmt3, fmtShort } from "../function-plotter/plotter";
 import { rangeSpec } from "../shared/schema";
 import { boolParam, numParam, strParam, type ParamMeta, type ParamValues, type Readouts, type TargetMeta } from "../types";
@@ -44,10 +44,19 @@ export function areaTargets(): TargetMeta[] {
   ];
 }
 
+/** The last formula, compiled once: the board redraws on every animation frame. */
+let last: { fn: string; f: RealFn } | null = null;
+export function compiled(fn: string): RealFn {
+  if (last?.fn !== fn) {
+    const made = makeRealFunction(fn, { variable: "x" });
+    last = { fn, f: made.ok ? made.f : () => NaN };
+  }
+  return last.f;
+}
+
 export function currentArea(p: AreaProps, params: ParamValues) {
   const fn = strParam(params, "fn", p.fn);
-  const made = makeRealFunction(fn, { variable: "x" });
-  const f = made.ok ? made.f : () => NaN;
+  const f = compiled(fn);
   const n = Math.min(Math.max(Math.round(numParam(params, "n", p.nStart)), 1), 100);
   return { fn, f, n, strips: strips(f, p.a, p.b, n, p.method), showExact: boolParam(params, "showExact") };
 }

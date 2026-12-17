@@ -10,7 +10,7 @@ import { useFunction } from "./useFunction";
 
 function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<FunctionPlotterProps>) {
   const toPx = useToPx();
-  const { f } = useFunction(props, params);
+  const { f, start } = useFunction(props, params);
   const xRange = props.xRange;
   const x0 = numParam(params, "x0", props.x0.default);
   const h = numParam(params, "h", props.h.default);
@@ -19,6 +19,9 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Fu
 
   const pieces = useMemo(() => sampleCurve(f, props.xRange, props.yRange), [f, props.xRange, props.yRange]);
   const pathOf = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${toPx(p).map((v) => v.toFixed(1)).join(",")}`).join("");
+  const ghostPath = useMemo(() => (start ? sampleCurve(start, props.xRange, props.yRange) : []), [start, props.xRange, props.yRange])
+    .map(pathOf)
+    .join("");
   const curvePath = pieces.map(pathOf).join("");
 
   const y0 = f(x0);
@@ -59,6 +62,9 @@ function Scene({ props, params, highlighted, mode, setParam }: BlockViewProps<Fu
 
   return (
     <>
+      {ghostPath && (
+        <path d={ghostPath} fill="none" strokeWidth={2} strokeDasharray="5 6" strokeOpacity={0.55} style={{ stroke: C.curve }} />
+      )}
       <Emphasis state={emphasisOf("curve", highlighted)} color={C.curve}>
         <path
           d={curvePath}

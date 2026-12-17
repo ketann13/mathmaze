@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "id": "probability-of-two-heads",
+  "title": "What's the chance of two heads?",
+  "level": "school",
+  "block": {
+    "type": "chance-bars",
+    "props": {
+      "event": "heads",
+      "odds": {
+        "num": 1,
+        "den": 2
+      },
+      "n": 1,
+      "k": 1
+    }
+  },
+  "predict": {
+    "question": "You flip a fair coin twice. What's the chance that both are heads?",
+    "options": [
+      "1/2",
+      "1/3",
+      "1/4"
+    ],
+    "correctIndex": 2,
+    "ifRight": "Yes! Let's count why.",
+    "ifWrong": "Not quite. Count every way the two flips can go."
+  },
+  "beats": [
+    {
+      "caption": "One flip: a filled dot is heads, an empty dot is tails. Each has a {exactly} chance.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "picked"
+        }
+      ]
+    },
+    {
+      "caption": "Flip 2 times. Now there are {outcomes} equally likely orders, one on each tile.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "n",
+          "to": 2,
+          "durationMs": 1200
+        }
+      ]
+    },
+    {
+      "caption": "One heads and one tails can happen in {ways} orders: heads first or tails first. That's {exactly}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "picked"
+        }
+      ]
+    },
+    {
+      "caption": "2 heads can happen in only {ways} of the {outcomes} orders. So the chance is {exactly}: half of a half.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "k",
+          "to": 2,
+          "durationMs": 600
+        },
+        {
+          "kind": "highlight",
+          "target": "picked"
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "n",
+      "k",
+      "odds",
+      "atLeast"
+    ],
+    "allowCustomExpression": false,
+    "challenge": "Flip 4 times. Is getting exactly half heads more likely than not?"
+  }
+}

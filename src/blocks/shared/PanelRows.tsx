@@ -10,11 +10,14 @@ export type PanelRow = { label: string; value: string; color?: string; target?: 
 export function PanelRows({
   title,
   sub,
+  figure,
   rows,
   highlighted,
 }: {
   title: ReactNode;
   sub?: ReactNode;
+  /** Something to look at between the title and the rows (the matrix itself). */
+  figure?: ReactNode;
   rows: PanelRow[];
   highlighted: string[];
 }) {
@@ -22,6 +25,7 @@ export function PanelRows({
     <div className="flex flex-col gap-2">
       <h2 className="font-display text-2xl">{title}</h2>
       {sub && <p className="font-display text-base text-muted">{sub}</p>}
+      {figure}
       <dl className="flex flex-col divide-y divide-line">
         {rows.map((r) => (
           <div

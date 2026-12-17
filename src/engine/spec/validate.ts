@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { getBlock } from "@/blocks/registry";
 import { defaultParams, type ParamMeta } from "@/blocks/types";
+import { paramsAtBeatStart } from "@/engine/player/timeline";
 import { literalNumbers, placeholderNames, readoutsAfterBeat, withoutPlaceholders } from "./placeholders";
 import { sceneSchema, type Scene } from "./schema";
 
@@ -33,10 +34,21 @@ function formatIssue(issue: z.core.$ZodIssue): string {
 
 const fmtNum = (v: number) => String(v).replace("-", "−");
 
+/** Props that describe the view or a control's range, not the example being taught. */
+const VIEW_PROPS = new Set(["xRange", "yRange", "grid", "min", "max", "step", "nMax"]);
+
+/** Every number the props give as part of the example: a fraction's 3 and 4, the odds' 1 and 6. */
+function givenInProps(node: unknown): number[] {
+  if (typeof node === "number") return [node];
+  if (!node || typeof node !== "object") return [];
+  return Object.entries(node).flatMap(([key, value]) => (VIEW_PROPS.has(key) ? [] : givenInProps(value)));
+}
+
 /**
  * Captions: every `{name}` must be a readout of this block, and a number written out by
- * hand must be one this same beat sets (theta → 30 allows "At 30°"). Anything computed
- * has to come from a placeholder, so it can't be wrong.
+ * hand must be GIVEN, not computed: a param's value before or after this beat, or a number
+ * in the props or the scene's own formula (0.1 may be said as 10%). Anything computed has to come from a
+ * placeholder, so it can't be wrong.
  */
 function captionErrors(scene: Scene): string[] {
   const block = getBlock(scene.block.type);
@@ -51,6 +63,9 @@ function captionErrors(scene: Scene): string[] {
     .params(scene.block.props)
     .flatMap((p) => (p.kind === "expression" && /[a-z]/i.test(p.default) ? [p.default] : []));
 
+  const given = [...(block.given ?? []), ...givenInProps(scene.block.props), ...formulas.flatMap(literalNumbers)];
+  const defaults = defaultParams(block.params(scene.block.props));
+
   scene.beats.forEach((beat, b) => {
     const where = `beat ${b + 1}, caption`;
     for (const name of new Set(placeholderNames(beat.caption))) {
@@ -63,13 +78,13 @@ function captionErrors(scene: Scene): string[] {
       errors.push(`${where}: a { or } that is not a placeholder; placeholders look like {name}, valid: ${validList}`);
     }
 
-    const set = beat.actions.flatMap((a) =>
-      a.kind === "setParam" && typeof a.to === "number" ? [{ param: a.param, to: a.to }] : [],
-    );
+    const values = [b, b + 1].flatMap((n) =>
+      Object.entries(paramsAtBeatStart(scene.beats, defaults, n)).filter(([, v]) => typeof v === "number"),
+    ) as [string, number][];
     const prose = formulas.reduce((text, f) => text.replaceAll(f, " "), handWritten);
     for (const n of new Set(literalNumbers(prose))) {
-      if (set.some((s) => Math.abs(s.to - n) < 1e-9)) continue;
-      // The usual slip is naming a param's current value ("at x = 2"): point at its placeholder.
+      if ([...given, ...values.map(([, v]) => v)].some((g) => Math.abs(g - n) < 1e-9 || (prose.includes(`${n}%`) && Math.abs(100 * g - n) < 1e-9))) continue;
+      // The usual slip is writing out a value we compute: point at its placeholder.
       const same = Object.entries(readoutsAfterBeat(scene, b))
         .filter(([, v]) => {
           const shown = literalNumbers(v);
@@ -78,11 +93,9 @@ function captionErrors(scene: Scene): string[] {
         .map(([name]) => `{${name}}`)
         .slice(0, 4);
       const hint = same.length ? `Here ${fmtNum(n)} is the value of ${same.join(" or ")}: write the one you mean instead. ` : "";
-      const sets = set.length
-        ? `this beat sets ${set.map((s) => `${s.param} → ${fmtNum(s.to)}`).join(", ")}`
-        : "this beat sets no number";
+      const now = values.slice(values.length / 2).map(([id, v]) => `${id} = ${fmtNum(v)}`).join(", ");
       errors.push(
-        `${where}: writes the number ${fmtNum(n)}, but a caption may only write out a number its own beat sets (${sets}). ` +
+        `${where}: writes the number ${fmtNum(n)}, but a caption may only write out given numbers (from the props, or a param's value: now ${now}). ` +
           hint +
           `Use a placeholder for anything computed, or reword without the number; valid: ${validList}`,
       );

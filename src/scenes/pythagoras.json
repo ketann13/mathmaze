@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "id": "pythagoras",
+  "title": "Why is a² + b² = c²?",
+  "level": "school",
+  "block": {
+    "type": "pythagoras",
+    "props": {
+      "a": 3,
+      "b": 4
+    }
+  },
+  "predict": {
+    "question": "A right triangle has short sides 3 and 4. How long is its long side?",
+    "options": [
+      "7",
+      "5",
+      "3.5"
+    ],
+    "correctIndex": 1,
+    "ifRight": "Yes! Now see why it has to be.",
+    "ifWrong": "Not quite. You can't just add the sides. Watch the areas."
+  },
+  "beats": [
+    {
+      "caption": "Four copies of the same right triangle sit in a big square.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "triangles"
+        }
+      ]
+    },
+    {
+      "caption": "The gap in the middle is a square on the long side c. Its area is c² = {c2}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "c2"
+        }
+      ]
+    },
+    {
+      "caption": "Now slide the triangles. The big square and the triangles stay the same size, so the gap does too.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "slide",
+          "to": 1,
+          "durationMs": 3000
+        }
+      ]
+    },
+    {
+      "caption": "The same gap is now two squares: a² = {a2} and b² = {b2}. So a² + b² = c².",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "a2"
+        },
+        {
+          "kind": "highlight",
+          "target": "b2"
+        }
+      ]
+    },
+    {
+      "caption": "Slide them back: {a2} + {b2} = {c2}, so the long side is {c}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "slide",
+          "to": 0,
+          "durationMs": 2500
+        },
+        {
+          "kind": "highlight",
+          "target": "c2"
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "slide",
+      "a",
+      "b"
+    ],
+    "allowCustomExpression": false,
+    "challenge": "Find another pair of whole-number sides that makes c a whole number too."
+  }
+}

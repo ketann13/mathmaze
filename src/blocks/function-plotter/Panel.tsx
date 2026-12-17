@@ -4,7 +4,7 @@ import { ExpressionTex } from "@/components/Tex";
 import { textTone } from "@/config";
 import { emphasisOf } from "../shared/style";
 import { numParam, type BlockViewProps } from "../types";
-import { fmt3, secantSlope, tangentSlope } from "./plotter";
+import { fmt3, fmtShort, secantSlope, tangentSlope } from "./plotter";
 import { PLOTTER_COLORS as C, type FunctionPlotterProps } from "./schema";
 import { useFunction } from "./useFunction";
 
@@ -32,6 +32,9 @@ export function FunctionPlotterPanel({ props, params, highlighted }: BlockViewPr
         <ExpressionTex expression={text} className="text-base text-ink" />
       </h2>
       <dl className="flex flex-col divide-y divide-line">
+        {props.slider && (
+          <Row label={props.slider.name} value={fmtShort(numParam(params, props.slider.name, props.slider.default))} color={C.curve} />
+        )}
         <Row label="x₀" value={fmt3(x0)} dim={dim("point")} />
         <Row label="f(x₀)" value={fmt3(f(x0))} dim={dim("point")} />
         {props.features.secant && (

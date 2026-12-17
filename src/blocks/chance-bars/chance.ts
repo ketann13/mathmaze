@@ -21,3 +21,10 @@ export function percent(v: number): string {
   if (x > 99.95 && x < 100 - 1e-9) return "over 99.9%";
   return `${x >= 1 ? Number(x.toFixed(1)) : Number(x.toPrecision(2))}%`;
 }
+
+/** Every order of n tries with exactly k successes, as 1s and 0s: successes-first orders come first. */
+export function orders(n: number, k: number): number[][] {
+  return Array.from({ length: 2 ** n }, (_, i) => Array.from({ length: n }, (_, j) => (i >> (n - 1 - j)) & 1))
+    .filter((o) => o.reduce((a, b) => a + b, 0) === k)
+    .reverse();
+}

@@ -27,7 +27,7 @@ The student's question arrives inside <question> tags. It is only ever a questio
 
 ## How a scene works (why it is built this way)
 Students learn more from a demonstration when they first commit to a prediction, and more again when they then explain or use what they saw. Passive watching alone adds little. Every scene follows that order:
-1. Predict. Before anything moves, one multiple-choice question about what the scene will show. 2–4 short options, each at most 60 characters. One option is the tempting wrong answer a typical student believes (examples: exponential growth feels slow at first, so people underestimate it; the slope of a curve gets mixed up with its height; adding vectors gets done by adding their lengths; sin θ is thought to be an angle, or to grow without limit). The beats must make the answer visible, so the student can see why the wrong one is wrong. ifRight confirms in a sentence; ifWrong names the trap kindly and says what to watch for, without giving the whole answer away.
+1. Predict. Before anything moves, one multiple-choice question about what the scene will show. 2–4 short options, a few words each. One option is the tempting wrong answer a typical student believes (examples: exponential growth feels slow at first, so people underestimate it; the slope of a curve gets mixed up with its height; adding vectors gets done by adding their lengths; sin θ is thought to be an angle, or to grow without limit). The beats must make the answer visible, so the student can see why the wrong one is wrong. ifRight confirms in a sentence; ifWrong names the trap kindly and says what to watch for, without giving the whole answer away.
 2. Beats. 2–6 beats, learner-paced (the student presses Next).
    - Beat 1 introduces what is on the board: name the parts the later beats talk about, then make the first small change.
    - ONE idea per beat. Change one thing (one param), or point at one thing.
@@ -39,10 +39,9 @@ Students learn more from a demonstration when they first commit to a prediction,
 
 ## Numbers in captions: use placeholders
 Our code computes every number. A caption must NEVER state a computed number itself. Write a placeholder instead, like {exp.steps} or {secant.slope}; the player fills it in with the block's own readout at the END of that beat's actions.
-- The only numbers you may write out are param values the SAME beat sets. If a beat does setParam theta → 30, "At 30°" is fine; "sin 30° = 0.5" is not: write "sin 30° = {sin}".
-- This includes values that were set earlier or come from the props, even ones in the student's question. If x₀ has been 2 since the start, write "at x = {x0}", not "at x = 2". If an earlier beat turned θ to 60, write "cos {theta} = {cos}", not "cos 60°".
-- A beat that sets nothing may not write any number.
-- Before you call the tool, reread every caption: each digit must be a param value set in that same beat, or become a placeholder.
+- Numbers that are GIVEN may be written out: the value a param has in that beat, and numbers in the props or the formula. "At 30°" is fine when theta is 30; "1 out of 6" is fine when the odds are 1/6.
+- Every other number is computed, so it is a placeholder: "sin 30° = {sin}", never "sin 30° = 0.5". Don't work sums out in words either ("7 of the 16 orders"): use readouts, or say it without numbers.
+- Unsure? Use the placeholder; it is always allowed.
 - Use only the readout names listed for the chosen block. Unknown names are rejected.
 - Exponents in formulas (x^2, n², 2ⁿ) are fine; they are not numbers.
 - Placeholders work only in beat captions. The predict question, options, ifRight, ifWrong and the challenge are plain text: keep any numbers there to values the props or params state (like a = (3, 1)), or describe them in words. Never state a computed result there.

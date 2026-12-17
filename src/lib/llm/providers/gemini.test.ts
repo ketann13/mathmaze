@@ -81,21 +81,19 @@ describe("GeminiProvider", () => {
     expect(r.kind === "scene" && r.problem).toMatch(/finish reason STOP; it was text: "Sure! Here is a scene"/);
   });
 
-  test("a schema rejection switches to loose block props once, then keeps them", async () => {
+  test("block props go as a JSON string and are read back; broken JSON is left for the validator", async () => {
+    const withProps = (props: string) => ({ ...derivative, block: { ...derivative.block, props } });
     const sent = fakeGemini([
-      { status: 400, json: { error: { code: 400, message: "Invalid JSON payload: function_declarations[0].parameters schema too complex", status: "INVALID_ARGUMENT" } } },
-      { json: call("create_scene", derivative) },
-      { json: call("create_scene", derivative) },
+      { json: call("create_scene", withProps(JSON.stringify(derivative.block.props))) },
+      { json: call("create_scene", withProps("{oops")) },
     ]);
     const provider = new GeminiProvider();
-    expect((await provider.generateScene({ system: "S", question: "q" })).kind).toBe("scene");
-    await provider.generateScene({ system: "S", question: "q2" });
-    const blockSchema = (i: number) =>
-      (sent[i].body.tools as { functionDeclarations: { parametersJsonSchema: { properties: { block: unknown } } }[] }[])[0]
-        .functionDeclarations[0].parametersJsonSchema.properties.block;
-    expect(JSON.stringify(blockSchema(0))).toContain("anyOf");
-    expect(JSON.stringify(blockSchema(1))).not.toContain("anyOf");
-    expect(blockSchema(2)).toEqual(blockSchema(1));
+    expect(await provider.generateScene({ system: "S", question: "q" })).toMatchObject({ kind: "scene", json: derivative });
+    expect(await provider.generateScene({ system: "S", question: "q" })).toMatchObject({ kind: "scene", json: withProps("{oops") });
+    const tools = sent[0].body.tools as { functionDeclarations: { parametersJsonSchema: { properties: { block: unknown } } }[] }[];
+    expect(tools[0].functionDeclarations[0].parametersJsonSchema.properties.block).toMatchObject({
+      properties: { type: { enum: expect.arrayContaining(["function-plotter", "pythagoras"]) }, props: { type: "string" } },
+    });
   });
 
   test("other errors are thrown for generate.ts to fall back on", async () => {

@@ -1,18 +1,19 @@
 /**
- * pnpm eval: 30 questions through the real pipeline (provider → validator → retry →
+ * pnpm eval: 40 questions through the real pipeline (provider → validator → retry →
  * matcher), cache and rate limits bypassed. Writes evals/report.md and prints the summary.
  *
  * Needs GEMINI_API_KEY in .env.local (read here, never printed).
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import type { BlockType } from "@/blocks/registry";
 import { GEMINI_THINKING_LEVEL } from "@/config";
 import { filledCaptions } from "@/engine/spec";
 import { generateScene, type GenerateResult } from "@/lib/llm/generate";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-type Block = "growth-compare" | "function-plotter" | "vectors-2d" | "unit-circle";
+type Block = BlockType;
 /** What an honest answer looks like: one of these blocks, or "cannot" (no block fits). */
 type Expect = (Block | "cannot")[];
 
@@ -25,27 +26,36 @@ const QUESTIONS: [string, Expect][] = [
   ["slope of x^3 at x = 2", ["function-plotter"]],
   ["what does the derivative of sin look like", ["function-plotter", "unit-circle"]],
   ["why is 1/x undefined at 0", ["function-plotter"]],
-  // function-plotter can't move a coefficient during the lesson, only x₀ and h.
-  ["how do parabolas change when you change a", ["function-plotter", "cannot"]],
+  ["how do parabolas change when you change a", ["function-plotter"]],
   ["what is sin and cos", ["unit-circle"]],
   ["why does sine repeat", ["unit-circle"]],
   ["what is a radian", ["unit-circle"]],
   ["cos of 60 degrees", ["unit-circle"]],
   ["adding vectors", ["vectors-2d"]],
   ["subtracting vectors", ["vectors-2d", "cannot"]],
-  ["what does multiplying a vector by 2 do", ["vectors-2d", "cannot"]],
+  ["what does multiplying a vector by 2 do", ["matrix-transform"]],
   ["length of a vector", ["vectors-2d"]],
-  ["dot product", ["cannot"]],
-  ["what is a fraction", ["cannot"]],
-  ["adding fractions", ["cannot"]],
-  ["what is a matrix", ["cannot"]],
-  ["probability of two heads", ["cannot"]],
-  ["what is an integral", ["cannot"]],
+  ["dot product", ["dot-product"]],
+  ["what is a fraction", ["fraction-bars"]],
+  ["adding fractions", ["fraction-bars"]],
+  ["what is a matrix", ["matrix-transform"]],
+  ["probability of two heads", ["chance-bars"]],
+  ["what is an integral", ["riemann-area"]],
   ["limits", ["function-plotter", "cannot"]],
-  ["compound interest", ["function-plotter", "cannot"]],
+  ["compound interest", ["function-plotter"]],
   ["what is pi", ["unit-circle", "cannot"]],
   ["prime numbers", ["cannot"]],
-  ["pythagoras theorem", ["vectors-2d", "cannot"]],
+  ["pythagoras theorem", ["pythagoras"]],
+  ["what does a negative determinant mean", ["matrix-transform"]],
+  ["how does y = mx + c work", ["function-plotter"]],
+  ["chance of at least one six in 4 rolls", ["chance-bars"]],
+  ["gambler's fallacy", ["long-run"]],
+  ["area under sin x from 0 to pi", ["riemann-area"]],
+  ["is 3/4 bigger than 2/3", ["fraction-bars"]],
+  ["how does frequency change a sine wave", ["function-plotter"]],
+  ["why do perpendicular vectors have dot product zero", ["dot-product"]],
+  ["solve x^2 - 5x + 6 = 0", ["function-plotter", "cannot"]],
+  ["volume of a sphere", ["cannot"]],
   ["how to bake a cake", ["cannot"]],
   ["who won the cricket world cup", ["cannot"]],
 ];
@@ -78,8 +88,16 @@ async function main() {
   }
 
   const rows: { q: string; expect: Expect; r: GenerateResult; label: Label }[] = [];
-  for (const [i, [q, expect]] of QUESTIONS.entries()) {
+  // `pnpm eval 10`: ten questions spread over the list, for a cheap check (no report written).
+  const limit = Number(process.argv[2]) || QUESTIONS.length;
+  const every = Math.max(1, Math.floor(QUESTIONS.length / limit));
+  const picked = limit < QUESTIONS.length ? QUESTIONS.filter((_, i) => i % every === 0).slice(0, limit) : QUESTIONS;
+  for (const [i, [q, expect]] of picked.entries()) {
     const r = await generateScene(q, { log: () => {} });
+    if (r.failure && /\b(401|402|403)\b/.test(r.failure)) {
+      console.error(`Stopped: ${r.failure.slice(0, 200)}\nNo report written: the rest would fail the same way.`);
+      process.exit(1);
+    }
     const l = label(r, expect);
     rows.push({ q, expect, r, label: l });
     const shown = r.source === "llm" ? r.scene?.block.type : r.source === "matcher" ? `matcher → ${r.scene?.id}` : "nothing";
@@ -162,9 +180,11 @@ async function main() {
     "",
   ].join("\n");
 
+  console.log(`\n${summary.join("\n")}`);
+  if (picked !== QUESTIONS) return;
   mkdirSync("evals", { recursive: true });
   writeFileSync(path.join("evals", "report.md"), md);
-  console.log(`\n${summary.join("\n")}\n\nWrote evals/report.md`);
+  console.log("\nWrote evals/report.md");
 }
 
 main().catch((err) => {

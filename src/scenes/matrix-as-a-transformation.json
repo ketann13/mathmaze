@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "id": "matrix-as-a-transformation",
+  "title": "What does a matrix do?",
+  "level": "highschool",
+  "block": {
+    "type": "matrix-transform",
+    "props": {
+      "matrix": [
+        [
+          2,
+          -1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "vector": [
+        1,
+        1
+      ],
+      "showArea": false
+    }
+  },
+  "predict": {
+    "question": "The columns of this matrix are (2, 1) and (−1, 1). Where does the arrow (1, 0) land?",
+    "options": [
+      "On (2, 1), the first column",
+      "On (2, −1), the first row",
+      "It stays where it is"
+    ],
+    "correctIndex": 0,
+    "ifRight": "Yes! Watch the whole plane follow along.",
+    "ifWrong": "Not quite. Keep your eye on the green arrow."
+  },
+  "beats": [
+    {
+      "caption": "Two arrows build the whole grid: î points right, ĵ points up.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "i"
+        },
+        {
+          "kind": "highlight",
+          "target": "j"
+        }
+      ]
+    },
+    {
+      "caption": "Apply the matrix. The whole grid moves, but its lines stay straight and evenly spaced.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "t",
+          "to": 1,
+          "durationMs": 2000
+        }
+      ]
+    },
+    {
+      "caption": "î landed on {i}. That's the first column of the matrix.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "i"
+        }
+      ]
+    },
+    {
+      "caption": "ĵ landed on {j}, the second column. So the columns tell you where the two arrows go.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "j"
+        }
+      ]
+    },
+    {
+      "caption": "v moved from {v} to {v.image}. It's still one î plus one ĵ, just the new ones. That's matrix times vector.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "v"
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "t",
+      "a",
+      "b",
+      "c",
+      "d",
+      "vx",
+      "vy",
+      "showArea"
+    ],
+    "allowCustomExpression": false,
+    "challenge": "Drag î and ĵ until the whole grid squashes onto one line. What is the determinant then?"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "what-is-an-integral",
+  "title": "What is an integral?",
+  "level": "highschool",
+  "block": {
+    "type": "riemann-area",
+    "props": {
+      "fn": "x^2",
+      "xRange": [
+        -0.5,
+        3.5
+      ],
+      "yRange": [
+        -1,
+        11
+      ],
+      "a": 0,
+      "b": 3,
+      "method": "left",
+      "nStart": 3
+    }
+  },
+  "predict": {
+    "question": "We fill the area under a curve with strips. As the strips get thinner, what happens to their total?",
+    "options": [
+      "It keeps growing forever",
+      "It closes in on one exact number",
+      "It stays the same"
+    ],
+    "correctIndex": 1,
+    "ifRight": "Yes! Let's find that number.",
+    "ifWrong": "Not quite. Watch the total as the strips get thinner."
+  },
+  "beats": [
+    {
+      "caption": "How big is the area under this curve? Rectangles are easy, so start with {n} strips: {sum}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "strips"
+        }
+      ]
+    },
+    {
+      "caption": "With 10 thinner strips, the gaps under the curve shrink. Total: {sum}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "n",
+          "to": 10,
+          "durationMs": 1600
+        }
+      ]
+    },
+    {
+      "caption": "With 100 strips, you can hardly see the gaps. Total: {sum}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "n",
+          "to": 100,
+          "durationMs": 2000
+        }
+      ]
+    },
+    {
+      "caption": "The totals close in on the exact area, {exact}. That number is the integral.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "showExact",
+          "to": true
+        },
+        {
+          "kind": "highlight",
+          "target": "exact"
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "n",
+      "showExact"
+    ],
+    "allowCustomExpression": true,
+    "challenge": "How many strips do you need to be off by less than 0.5?"
+  }
+}

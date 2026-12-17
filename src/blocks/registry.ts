@@ -1,9 +1,15 @@
 /**
  * The one place blocks are registered. Adding a block = add it to BLOCKS and to blockSpecSchema.
- * Planned (not built yet): number-line, fraction-bars, matrix-transform,
- * geometry-construct, riemann-area, sequence-series, probability-sim, limit-zoom.
+ * Planned (not built yet): number-line, geometry-construct, sequence-series, limit-zoom.
  */
 import { z } from "zod";
+import { matrixTransform } from "./matrix-transform";
+import { dotProduct } from "./dot-product";
+import { fractionBars } from "./fraction-bars";
+import { riemannArea } from "./riemann-area";
+import { pythagoras } from "./pythagoras";
+import { chanceBars } from "./chance-bars";
+import { longRun } from "./long-run";
 import { functionPlotter } from "./function-plotter";
 import { growthCompare } from "./growth-compare";
 import type { AnyBlockDefinition, BlockDefinition } from "./types";
@@ -15,6 +21,13 @@ export const BLOCKS = {
   "function-plotter": functionPlotter,
   "vectors-2d": vectors2d,
   "unit-circle": unitCircle,
+  "matrix-transform": matrixTransform,
+  "dot-product": dotProduct,
+  "fraction-bars": fractionBars,
+  "riemann-area": riemannArea,
+  pythagoras,
+  "chance-bars": chanceBars,
+  "long-run": longRun,
 } as const;
 
 export type BlockType = keyof typeof BLOCKS;
@@ -32,6 +45,13 @@ export const blockSpecSchema = z.discriminatedUnion(
     blockEntry("function-plotter", functionPlotter),
     blockEntry("vectors-2d", vectors2d),
     blockEntry("unit-circle", unitCircle),
+    blockEntry("matrix-transform", matrixTransform),
+    blockEntry("dot-product", dotProduct),
+    blockEntry("fraction-bars", fractionBars),
+    blockEntry("riemann-area", riemannArea),
+    blockEntry("pythagoras", pythagoras),
+    blockEntry("chance-bars", chanceBars),
+    blockEntry("long-run", longRun),
   ],
   {
     error: (issue) =>

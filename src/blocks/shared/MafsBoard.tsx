@@ -37,6 +37,15 @@ export function useUnitPx(): { x: number; y: number } {
   return { x: Math.abs(viewTransform[0]), y: Math.abs(viewTransform[4]) };
 }
 
+/** Gridline spacing that stays readable: every 1 on an ordinary board, rounder steps when it's much wider or tighter. */
+function autoStep([lo, hi]: vec.Vector2): number {
+  const span = hi - lo;
+  if (span >= 3 && span <= 16) return 1;
+  const raw = span / 8;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  return (raw / mag <= 1 ? 1 : raw / mag <= 2 ? 2 : raw / mag <= 5 ? 5 : 10) * mag;
+}
+
 export type GridOptions = {
   /** Gridline spacing in math units, per axis. */
   x?: number;
@@ -71,9 +80,17 @@ export function MafsBoard({
       live = false;
     };
   }, []);
+  // "contain" shows more than the view box along one axis: label the part it adds too.
+  const spans = [viewBox.x, viewBox.y].map(([lo, hi]) => hi - lo + 2 * padding);
+  const unit = Math.min(size.width / spans[0], size.height / spans[1]);
+  const shown = ([lo, hi]: vec.Vector2, px: number): vec.Vector2 => {
+    const half = preserveAspectRatio === "contain" && unit > 0 ? px / unit / 2 : (hi - lo) / 2 + padding;
+    return [(lo + hi) / 2 - half, (lo + hi) / 2 + half];
+  };
+  const [seenX, seenY] = [shown(viewBox.x, size.width), shown(viewBox.y, size.height)];
   // No label at 0 (the axes cross there) or on the board's edge, where it would be cut off.
-  const labeler = (lo: number, hi: number) => (n: number) =>
-    n === 0 || n <= lo + 1e-9 || n >= hi - 1e-9 ? "" : String(n);
+  const labeler = ([lo, hi]: vec.Vector2) => (n: number) =>
+    n === 0 || n <= lo + 1e-9 || n >= hi - 1e-9 ? "" : String(Number(n.toFixed(6))).replace("-", "−");
 
   return (
     <div ref={ref} className="board-intro absolute inset-0">
@@ -93,8 +110,8 @@ export function MafsBoard({
           >
             {grid && (
               <Coordinates.Cartesian
-                xAxis={{ lines: grid.x ?? 1, labels: labeler(viewBox.x[0] - padding, viewBox.x[1] + padding) }}
-                yAxis={{ lines: grid.y ?? 1, labels: labeler(viewBox.y[0] - padding, viewBox.y[1] + padding) }}
+                xAxis={{ lines: grid.x ?? autoStep(viewBox.x), labels: labeler(seenX) }}
+                yAxis={{ lines: grid.y ?? autoStep(viewBox.y), labels: labeler(seenY) }}
                 subdivisions={false}
               />
             )}

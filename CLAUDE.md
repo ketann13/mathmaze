@@ -27,9 +27,11 @@ The app name is a placeholder ("MathViz") and lives only in `APP_NAME` in `src/c
 
 ## Blocks (planned, v1)
 
-`growth-compare`, `function-plotter`, `number-line`, `fraction-bars`, `vectors-2d`, `matrix-transform`, `unit-circle`, `geometry-construct`, `riemann-area`, `sequence-series`, `probability-sim`, `limit-zoom`.
+Built: `growth-compare`, `function-plotter` (with an optional `slider`: one letter in the formula the lesson changes, a in a·x²), `vectors-2d`, `unit-circle`, `matrix-transform`, `dot-product`, `fraction-bars`, `riemann-area`, `pythagoras` (sliding-triangles proof), `chance-bars` (exact chances of k successes in n tries), `long-run` (seeded random runs, so captions stay true).
 
-Built so far: `growth-compare` (SVG), `function-plotter`, `vectors-2d`, `unit-circle` (Mafs). Every block:
+Ideas left: `number-line`, `geometry-construct`, `sequence-series`, `limit-zoom`.
+
+Every block:
 
 - has typed props defined by a Zod schema;
 - declares its params (the player renders their controls in free play);
@@ -52,7 +54,7 @@ A block's `index.ts` exports a `BlockDefinition`: `name`, `purpose`, `goodFor` /
 
 ### Shared look (`src/blocks/shared`)
 
-`MafsBoard` (board frame: fills its container, no pan/zoom, grid styling), `Emphasis` + `emphasisOf` (Indicate on highlight, others dim to 30%), `Pill` / `MathPill` (label pills, JetBrains Mono so widths are exact), `Arrow`, `numberParamSpec` / `snapToStep`. Use them in every block.
+`MafsBoard` (board frame: fills its container, no pan/zoom, grid styling), `Emphasis` + `emphasisOf` (Indicate on highlight, others dim to 30%), `Pill` / `MathPill` (label pills, JetBrains Mono so widths are exact), `Arrow`, `PanelRows` (the side panel: title, sub, rows), `numberParamSpec` / `snapToStep`. Use them in every block.
 
 - Inside Mafs, Mafs's CSS overrides `stroke` on `<path>` and `fill` on `<text>`: set those via `style={{ … }}`, not attributes.
 - Mafs's SVG viewBox doesn't start at (0, 0): convert with `useToPx()` and keep labels in with `useBoardBounds()`, never the element size.
@@ -62,7 +64,7 @@ A block's `index.ts` exports a `BlockDefinition`: `name`, `purpose`, `goodFor` /
 
 - `validateScene(json)` → `{ ok: true, scene } | { ok: false, errors }`. Zod first, then semantic checks against the block (param exists, value in range and on its step, highlight target declared, `correctIndex` in range, unlocked params exist).
 - Error strings are plain and specific ("beat 2, action 1: param 'm' does not exist on growth-compare; valid: n, logScale"). The LLM retry feeds them back, so keep them that way.
-- **Captions and numbers** (`placeholders.ts`): a caption may contain `{readout}` placeholders; the player fills them from the readouts at the END of that beat's actions. A number written out by hand is only allowed if it equals a param value that same beat sets (theta → 30 allows "At 30°"); every other number must be a placeholder. Unknown placeholders are errors that list the valid names. Formula exponents/bases (x^2, n², 2ⁿ) and digits glued to letters (log2) don't count as numbers. Placeholders are not allowed in `predict`.
+- **Captions and numbers** (`placeholders.ts`): a caption may contain `{readout}` placeholders; the player fills them from the readouts at the END of that beat's actions. A number written out by hand must be GIVEN: a param's value before or after that beat, a number in the props (not view/range props) or the formula, or one of the block's `given` (the unit circle's radius 1); 0.1 may be said as 10%. Every other number is computed and must be a placeholder. Unknown placeholders are errors that list the valid names. Formula exponents/bases (x^2, n², 2ⁿ) and digits glued to letters (log2) don't count as numbers. Placeholders are not allowed in `predict`.
 - **Lesson shape** (`lessonErrors`): every beat has an action; a setParam to the value the param already has is an error (nothing would move); at least one beat changes a param; options differ; free play unlocks something; `freePlay.challenge` (optional, ≤140 chars, plain words, no placeholders) is a small task shown in free play next to the student's guess ("You guessed X. It was Y."). Why: predicting before a demo helps, and predicting then explaining/using it helps more (Crouch, Fagen, Callan & Mazur 2004); Mayer's signaling, segmenting, coherence and pre-training principles. The prompt (`src/lib/llm/prompt.ts`) states the same rules.
 - Schema fields carry `.describe()` text: it goes into the JSON Schema the LLM sees.
 - Beat actions run in order. A `highlight` lasts until the beat ends. Each beat starts from the params after all earlier beats (`paramsAtBeatStart`), so Back, Replay and skipping are deterministic.
@@ -74,9 +76,11 @@ JSON files plus `index.ts` (keywords, an example question, and `matchScene`, the
 ### AI layer (`src/lib/llm`)
 
 - `catalog.ts`: generated from the registry (purpose, good for / not for, props as JSON Schema via `z.toJSONSchema`, params and targets for a handmade scene's props, readouts). Never edit by hand; edit the block definition.
-- `prompt.ts`: the readable system prompt (product rules, placeholder rule, catalog, the 5 handmade scenes as examples, when to call `cannot_visualize`).
-- `providers/`: `LLMProvider` interface (`types.ts`), `gemini.ts` (`@google/genai`, function calling with `create_scene` / `cannot_visualize`, mode ANY, `thinkingLevel` from `GEMINI_THINKING_LEVEL` (3.8 Flash: low/medium/high; minimal errors. We use low: about 5 s, while medium took 10–60 s and blew the 30 s budget on a third of the eval). Never send temperature/topP/topK: ignored by Gemini 3.6+ and rejected by later models. A reply without a usable tool call (e.g. `MALFORMED_FUNCTION_CALL`, usually text before the call) comes back as `problem`, which the retry gets instead of validator errors. The question is sent inside `<question>` tags as data. `gemini.test.ts` runs the real SDK against a fake `fetch` to pin the request shape), `index.ts` picks by `LLM_PROVIDER` in config. Switching to Claude = add `providers/anthropic.ts` and a case in `index.ts`. `providers/schema.ts` simplifies the JSON Schema SENT (no oneOf/const/prefixItems…); if Gemini still refuses it, block props are sent as a loose object. `validateScene` always checks the full schema.
+- `prompt.ts`: the readable system prompt (product rules, placeholder rule, catalog, all handmade scenes as examples, when to call `cannot_visualize`).
+- `providers/`: `LLMProvider` interface (`types.ts`), `gemini.ts` (`@google/genai`, function calling with `create_scene` / `cannot_visualize`, mode ANY, `thinkingLevel` from `GEMINI_THINKING_LEVEL` (3.8 Flash: low/medium/high; minimal errors. We use low: about 5 s, while medium took 10–60 s and blew the 30 s budget on a third of the eval). Never send temperature/topP/topK: ignored by Gemini 3.6+ and rejected by later models. A reply without a usable tool call (e.g. `MALFORMED_FUNCTION_CALL`, usually text before the call) comes back as `problem`, which the retry gets instead of validator errors. The question is sent inside `<question>` tags as data. `gemini.test.ts` runs the real SDK against a fake `fetch` to pin the request shape), `index.ts` picks by `LLM_PROVIDER` in config. Switching to Claude = add `providers/anthropic.ts` and a case in `index.ts`. `providers/schema.ts` simplifies the JSON Schema SENT (no oneOf/const/prefixItems, no array or text length limits) and sends `block.props` as a JSON STRING: with all 11 props schemas spelled out Gemini refused the tool ("too many states for serving"), and trimmed versions made it think 4× longer. A bare `object` makes it leave the props out. `validateScene` always checks the full schema.
 - `generate.ts`: provider → `validateScene` → one retry with the exact errors and the rejected scene → matcher fallback ("We couldn't build that exact one yet — here's the closest.") → nothing (the "can't visualize yet" state). 30 s budget for both attempts (`GENERATION_TIMEOUT_MS`). One `[scene]` log line per question: provider, model, latency, outcome, validator errors. Never throws.
+- `repair.ts` drops no-op moves before validation. `hedge.ts` sends a backup request when a call is silent for `BACKUP_AFTER_MS` or the connection drops (max 3 calls; 4xx are never retried).
+- `pnpm eval` costs real Gemini credit (about 20k input tokens per question). Use `pnpm eval 10` for a cheap check; it stops by itself when the credit is gone.
 - `src/lib/answer.ts` is the server path: cache → handmade example → rate limit → generate → cache if valid. `/api/scene` (POST `{ question }`, 1–200 chars) calls it; `/visualize` renders cache hits on the server and otherwise shows `GeneratingBoard` while it POSTs.
 - `GEMINI_API_KEY` comes from `.env.local` (gitignored). Read it from the environment only; never print, log or commit it.
 

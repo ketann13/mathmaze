@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "id": "adding-fractions",
+  "title": "How do you add fractions?",
+  "level": "school",
+  "block": {
+    "type": "fraction-bars",
+    "props": {
+      "a": {
+        "num": 1,
+        "den": 2
+      },
+      "b": {
+        "num": 1,
+        "den": 3
+      }
+    }
+  },
+  "predict": {
+    "question": "What is 1/2 + 1/3?",
+    "options": [
+      "2/5",
+      "5/6",
+      "1/6"
+    ],
+    "correctIndex": 1,
+    "ifRight": "Yes! Let's see where the 6 comes from.",
+    "ifWrong": "Not quite. Watch the size of the pieces."
+  },
+  "beats": [
+    {
+      "caption": "Here are {a} and {b} of the same bar. The pieces are different sizes, so you can't just count them.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "a"
+        },
+        {
+          "kind": "highlight",
+          "target": "b"
+        }
+      ]
+    },
+    {
+      "caption": "Cut every bar into {lcd} equal pieces. The shading didn't change: {a} = {a.common} and {b} = {b.common}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "common",
+          "to": 1,
+          "durationMs": 1600
+        }
+      ]
+    },
+    {
+      "caption": "Now all the pieces match. Slide them together and count: {sum}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "join",
+          "to": 1,
+          "durationMs": 1800
+        }
+      ]
+    },
+    {
+      "caption": "So {a} + {b} = {sum}. Adding tops and bottoms gives less than the half you started with, so it can't be right.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "sum"
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "na",
+      "da",
+      "nb",
+      "db",
+      "common",
+      "join"
+    ],
+    "allowCustomExpression": false,
+    "challenge": "Make a + b exactly one whole, without using any halves."
+  }
+}

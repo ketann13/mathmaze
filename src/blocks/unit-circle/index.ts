@@ -18,6 +18,7 @@ export const unitCircle: BlockDefinition<UnitCircleProps> = {
     "Good for: what sin and cos are, sin/cos of an angle, why sine repeats every 360°, where the sine wave comes from, radians vs degrees, tan as sin ÷ cos.",
   notFor:
     "Not for: triangles with sides other than 1, the Pythagorean theorem in general, areas, graphs of other functions, inverse trig, anything past two full turns.",
+  given: [1],
   propsSchema: unitCircleProps,
   params: unitCircleParams,
   targets: unitCircleTargets,

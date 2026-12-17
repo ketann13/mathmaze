@@ -126,22 +126,22 @@ describe("caption placeholders and numbers", () => {
     expect(errorsOf(s)).toEqual([`beat 3, caption: unknown placeholder {exp.stepz} on growth-compare; ${VALID}`]);
   });
 
-  test("a number the beat sets may be written out; a computed one may not", () => {
+  test("a given number may be written out; a computed one may not", () => {
     const s = scene();
     s.beats[2].caption = "n = 25: 2ⁿ needs 33,554,432 steps.";
     expect(errorsOf(s)).toEqual([
-      `beat 3, caption: writes the number 33554432, but a caption may only write out a number its own beat sets (this beat sets n → 25). Here 33554432 is the value of {exp.steps}: write the one you mean instead. Use a placeholder for anything computed, or reword without the number; ${VALID}`,
+      `beat 3, caption: writes the number 33554432, but a caption may only write out given numbers (from the props, or a param's value: now n = 25). Here 33554432 is the value of {exp.steps}: write the one you mean instead. Use a placeholder for anything computed, or reword without the number; ${VALID}`,
     ]);
   });
 
-  test("a beat that sets nothing can't write any number", () => {
+  test("numbers that are neither set nor in the props are rejected", () => {
     const s = scene();
     s.beats[1].actions = [{ kind: "highlight", target: "exp" }];
     s.beats[1].caption = "By n = 12 it's 28× bigger.";
     const errors = errorsOf(s);
     expect(errors).toHaveLength(2);
     expect(errors[0]).toContain("writes the number 12");
-    expect(errors[0]).toContain("this beat sets no number");
+    expect(errors[0]).toContain("now n = 4");
     expect(errors[1]).toContain("writes the number 28");
   });
 

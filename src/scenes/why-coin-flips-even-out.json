@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "why-coin-flips-even-out",
+  "title": "Why do coin flips even out?",
+  "level": "school",
+  "block": {
+    "type": "long-run",
+    "props": {
+      "event": "heads",
+      "odds": {
+        "num": 1,
+        "den": 2
+      },
+      "nMax": 1000,
+      "run": 5
+    }
+  },
+  "predict": {
+    "question": "Your first flips give too many heads. Why does the share still end up near 50%?",
+    "options": [
+      "The coin owes you some tails",
+      "Early luck gets drowned out by more flips",
+      "The coin gets tired"
+    ],
+    "correctIndex": 1,
+    "ifRight": "Yes! A coin has no memory. Watch the early luck fade.",
+    "ifWrong": "Tempting, but a coin has no memory. Watch what really happens."
+  },
+  "beats": [
+    {
+      "caption": "After 10 flips, {share} are heads. With so few flips, every single one swings the line.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "n",
+          "to": 10,
+          "durationMs": 1800
+        }
+      ]
+    },
+    {
+      "caption": "After 100 flips: {share}. One more flip barely moves the line now.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "n",
+          "to": 100,
+          "durationMs": 2000
+        }
+      ]
+    },
+    {
+      "caption": "After 1000 flips: {share}. It hugs the true chance, {chance}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "n",
+          "to": 1000,
+          "durationMs": 2500
+        }
+      ]
+    },
+    {
+      "caption": "Yet there are still {off.by} heads too many. Tails never caught up: the extra heads just stopped mattering.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "share"
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "n",
+      "run"
+    ],
+    "allowCustomExpression": false,
+    "challenge": "Set the tries to 10 and go through a few runs. How far from 50% can the share get?"
+  }
+}

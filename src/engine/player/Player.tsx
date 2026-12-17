@@ -191,10 +191,13 @@ export function Player({ scene }: { scene: Scene }) {
 
   return (
     <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-6">
-      {/* Board */}
+      {/* Board. Fits under the title on a laptop, and stays in view while the controls scroll
+          past it (on phones once the guess is made). */}
       <section
         aria-label="Visualization"
-        className={`card relative h-[300px] animate-fade-up overflow-hidden bg-board ${phase === "free" ? "free-play" : ""} sm:h-[420px] lg:row-span-2 lg:h-auto lg:min-h-[560px]`}
+        className={`card h-[300px] animate-fade-up overflow-hidden bg-board ${
+          phase === "predict" ? "relative" : `sticky top-2 z-10 max-h-[45dvh] ${phase === "free" ? "free-play" : ""}`
+        } sm:h-[420px] lg:sticky lg:top-4 lg:row-span-2 lg:h-[clamp(400px,calc(100dvh-12.5rem),820px)] lg:max-h-none lg:self-start`}
       >
         <Component {...view} />
         {phase === "predict" && (

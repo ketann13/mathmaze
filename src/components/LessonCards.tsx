@@ -67,6 +67,85 @@ const LOOKS: Record<string, Look> = {
       </MiniBoard>
     ),
   },
+  "matrix-transform": {
+    color: colors.green,
+    topic: "Linear algebra",
+    icon: (c) => (
+      <MiniBoard>
+        {[-24, -8, 8, 24].map((d) => (
+          <path key={d} d={`M${14 + d} 44 L${34 + d} 4 M${4} ${30 + d / 2} L60 ${18 + d / 2}`} {...line(colors.brandDark, 1.2)} />
+        ))}
+        <path d="M24 32 L50 22" {...line(c, 2.8)} />
+        <path d="M24 32 L36 10" {...line(colors.red, 2.8)} />
+      </MiniBoard>
+    ),
+  },
+  "dot-product": {
+    color: colors.green,
+    topic: "Linear algebra",
+    icon: (c) => (
+      <MiniBoard>
+        <path d="M8 38 L58 38" {...line(colors.blue)} />
+        <path d="M8 38 L40 10" {...line(colors.yellow)} />
+        <path d="M40 10 L40 38" {...line(colors.ink, 1.2)} strokeDasharray="3 3" />
+        <path d="M9 38 L40 38" {...line(c, 5)} />
+      </MiniBoard>
+    ),
+  },
+  "fraction-bars": {
+    color: colors.yellow,
+    topic: "Fractions",
+    icon: (c) => (
+      <MiniBoard>
+        <rect x="6" y="8" width="26" height="12" fill={colors.blue} fillOpacity="0.8" />
+        <rect x="6" y="28" width="17.3" height="12" fill={c} fillOpacity="0.8" />
+        <path d="M6 8 H58 V20 H6 Z M32 8 V20 M6 28 H58 V40 H6 Z M23.3 28 V40 M40.7 28 V40" {...line(colors.ink, 1.4)} />
+      </MiniBoard>
+    ),
+  },
+  "riemann-area": {
+    color: colors.teal,
+    topic: "Calculus",
+    icon: (c) => (
+      <MiniBoard>
+        {[4, 8, 14, 22, 32].map((h, i) => (
+          <rect key={h} x={10 + i * 9} y={42 - h} width="8" height={h} fill={i < 3 ? colors.blue : c} fillOpacity="0.75" />
+        ))}
+        <path d="M6 41 C28 38 46 26 57 4" {...line(colors.ink)} />
+      </MiniBoard>
+    ),
+  },
+  "pythagoras": {
+    color: colors.red,
+    topic: "Geometry",
+    icon: (c) => (
+      <MiniBoard>
+        <path d="M14 6 H50 V42 H14 Z" {...line(colors.ink, 1.4)} />
+        <path d="M29 42 L50 27 L35 6 L14 21 Z" fill={c} fillOpacity="0.55" stroke={c} strokeWidth="1.6" />
+      </MiniBoard>
+    ),
+  },
+  "chance-bars": {
+    color: colors.yellow,
+    topic: "Probability",
+    icon: (c) => (
+      <MiniBoard>
+        <rect x="9" y="26" width="13" height="16" fill={colors.blue} fillOpacity="0.7" />
+        <rect x="25.5" y="10" width="13" height="32" fill={colors.blue} fillOpacity="0.7" />
+        <rect x="42" y="26" width="13" height="16" fill={c} />
+      </MiniBoard>
+    ),
+  },
+  "long-run": {
+    color: colors.yellow,
+    topic: "Probability",
+    icon: (c) => (
+      <MiniBoard>
+        <path d="M4 24 H60" {...line(colors.blue, 1.6)} strokeDasharray="4 4" />
+        <path d="M4 42 L8 8 L13 30 L18 12 L24 20 L30 17 L37 23 L44 21 L52 25 L60 24" {...line(c)} />
+      </MiniBoard>
+    ),
+  },
 };
 
 const FALLBACK: Look = { color: colors.blue, topic: "Math", icon: () => <MiniBoard>{null}</MiniBoard> };

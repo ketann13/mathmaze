@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { formatTime, steps } from "@/blocks/growth-compare/growth";
 import { secantSlope, tangentSlope } from "@/blocks/function-plotter/plotter";
+import { integral, strips, stripSum } from "@/blocks/riemann-area/area";
+import { atLeast, exactly } from "@/blocks/chance-bars/chance";
+import { runningCounts } from "@/blocks/long-run/run";
+import { apply, det, type M } from "@/blocks/matrix-transform/matrix";
 import { pointAt } from "@/blocks/unit-circle/circle";
 import { add, type V } from "@/blocks/vectors-2d/vectors";
 import { filledCaptions, validateScene, type Scene } from "@/engine/spec";
@@ -53,7 +57,7 @@ describe("matchScene", () => {
   });
 
   test("returns null when nothing matches", () => {
-    expect(matchScene("probability of rolling a six")).toBeNull();
+    expect(matchScene("prime numbers")).toBeNull();
     expect(matchScene("")).toBeNull();
   });
 });
@@ -124,6 +128,52 @@ const CAPTION_NUMBERS: Record<string, (s: Scene) => number[][]> = {
       [],
     ];
   },
+
+  "matrix-as-a-transformation": (s) => {
+    const { matrix, vector } = s.block.props as { matrix: M; vector: V };
+    expect(target(s, 1, "t")).toBe(1);
+    return [[], [], apply(matrix, [1, 0]), apply(matrix, [0, 1]), [...vector, ...apply(matrix, vector)]];
+  },
+
+  "adding-fractions": (s) => {
+    const { a, b } = s.block.props as Record<"a" | "b", { num: number; den: number }>;
+    const A = [a.num, a.den];
+    const B = [b.num, b.den];
+    const lcd = 6; // of 2 and 3
+    const sixthsA = [(a.num * lcd) / a.den, lcd];
+    const sixthsB = [(b.num * lcd) / b.den, lcd];
+    const sum = [sixthsA[0] + sixthsB[0], lcd];
+    expect(sum).toEqual([5, 6]);
+    expect((a.num + b.num) / (a.den + b.den)).toBeLessThan(a.num / a.den); // "less than the half you started with"
+    return [[...A, ...B], [lcd, ...A, ...sixthsA, ...B, ...sixthsB], sum, [...A, ...B, ...sum]];
+  },
+
+  "what-is-an-integral": (s) => {
+    const { a, b, nStart } = s.block.props as { a: number; b: number; nStart: number };
+    const f = (x: number) => x * x;
+    const total = (n: number) => round(stripSum(strips(f, a, b, n, "left")), 3);
+    expect(integral(f, a, b)).toBeCloseTo((b ** 3 - a ** 3) / 3, 9);
+    return [[nStart, total(nStart)], [10, total(10)], [100, total(100)], [9]];
+  },
+
+  "probability-of-two-heads": () => [[50], [2, 4], [2, 50], [2, 1, 4, 25]],
+
+  "why-coin-flips-even-out": (s) => {
+    const counts = runningCounts((s.block.props as { run: number }).run, 0.5, 1000);
+    const share = (n: number) => round((100 * counts[n]) / n, 1);
+    expect(counts[1000] - 500).toBeGreaterThanOrEqual(counts[10] - 5); // "Tails never caught up"
+    expect(counts[10]).toBeGreaterThan(5);
+    return [[10, share(10)], [100, share(100)], [1000, share(1000), 50], [counts[1000] - 500]];
+  },
+
+  "dot-product": () => [[3], [4, 3, 12], [0], [-8], [16]],
+
+  pythagoras: () => [[], [25], [], [9, 16], [9, 16, 25, 5]],
+
+  "how-a-changes-a-parabola": (s) => {
+    const a = (beat: number) => target(s, beat, "a");
+    return [[1, 1], [a(1), a(1), a(1)], [a(2)], [a(3)], [a(4)]]; // x₀ = 1, so the dot's height is a
+  },
 };
 
 describe("every caption number matches our maths", () => {
@@ -175,5 +225,29 @@ describe("challenges are answerable", () => {
     const sum = add([3, 1], [-3, 2]);
     expect(sum[0]).toBe(0);
     expect(sum[1]).toBeGreaterThan(0);
+  });
+
+  test("a matrix can squash the grid onto one line with entries on the sliders", () => {
+    expect(det([[2, 1], [2, 1]])).toBe(0);
+  });
+
+  test("thirds make a whole without halves", () => {
+    expect(1 / 3 + 2 / 3).toBe(1);
+  });
+
+  test("27 strips are the first to be off by less than 0.5", () => {
+    const off = (n: number) => 9 - stripSum(strips((x) => x * x, 0, 3, n, "left"));
+    let n = 1;
+    while (off(n) >= 0.5) n++;
+    expect(n).toBe(27);
+  });
+
+  test("exactly half heads in 4 flips is less likely than not", () => {
+    expect(exactly(4, 2, 0.5)).toBe(0.375);
+    expect(atLeast(4, 2, 0.5)).toBe(0.6875);
+  });
+
+  test("a = 0.5 puts x = 2 at height 2, and 0.5 is on the slider", () => {
+    expect(0.5 * 2 ** 2).toBe(2);
   });
 });

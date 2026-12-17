@@ -30,6 +30,8 @@ test("the schema sent to the provider has no oneOf, const or prefixItems", () =>
   const text = JSON.stringify(simplifySchema(sceneJsonSchema()));
   expect(text).not.toMatch(/"oneOf"|"const"|"prefixItems"|"\$schema"|"propertyNames"/);
   expect(text).toContain('"anyOf"');
+  // Gemini refuses the schema with these in ("too many states for serving").
+  expect(text).not.toMatch(/"(min|max)(Items|Length)":\d/);
 });
 
 test("records keep their value schema; booleans and patterns are dropped", () => {

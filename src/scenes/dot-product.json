@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "id": "dot-product",
+  "title": "What is the dot product?",
+  "level": "highschool",
+  "block": {
+    "type": "dot-product",
+    "props": {
+      "a": [
+        4,
+        0
+      ],
+      "b": [
+        3,
+        3
+      ],
+      "showShadow": false
+    }
+  },
+  "predict": {
+    "question": "Two arrows meet at a right angle. What is their dot product?",
+    "options": [
+      "0",
+      "1",
+      "Their lengths multiplied"
+    ],
+    "correctIndex": 0,
+    "ifRight": "Yes! Watch the shadow to see why.",
+    "ifWrong": "Not quite. Watch what happens to the shadow."
+  },
+  "beats": [
+    {
+      "caption": "Shine a light straight down onto a. The shadow of b is {shadow} long.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "showShadow",
+          "to": true
+        },
+        {
+          "kind": "highlight",
+          "target": "shadow"
+        }
+      ]
+    },
+    {
+      "caption": "The dot product is a's length times that shadow: {a.length} × {shadow} = {dot}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "a"
+        },
+        {
+          "kind": "highlight",
+          "target": "shadow"
+        }
+      ]
+    },
+    {
+      "caption": "Turn b until it stands straight up from a. No shadow, so a · b = {dot}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "b"
+        },
+        {
+          "kind": "highlight",
+          "target": "shadow"
+        },
+        {
+          "kind": "setParam",
+          "param": "bx",
+          "to": 0,
+          "durationMs": 1600
+        }
+      ]
+    },
+    {
+      "caption": "Lean b backwards. The shadow points the other way, so a · b is negative: {dot}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "b"
+        },
+        {
+          "kind": "highlight",
+          "target": "shadow"
+        },
+        {
+          "kind": "setParam",
+          "param": "bx",
+          "to": -2,
+          "durationMs": 1400
+        }
+      ]
+    },
+    {
+      "caption": "Bring b down along a: {dot}. The dot product says how much b goes a's way.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "b"
+        },
+        {
+          "kind": "highlight",
+          "target": "shadow"
+        },
+        {
+          "kind": "setParam",
+          "param": "bx",
+          "to": 4,
+          "durationMs": 1600
+        },
+        {
+          "kind": "setParam",
+          "param": "by",
+          "to": 1,
+          "durationMs": 1000
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "ax",
+      "ay",
+      "bx",
+      "by",
+      "showShadow"
+    ],
+    "allowCustomExpression": false,
+    "challenge": "Drag a so it isn't flat. Then find a b that makes a · b zero."
+  }
+}

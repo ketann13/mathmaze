@@ -5,16 +5,16 @@
  * The key is read from the environment (GEMINI_API_KEY, from .env.local) and never logged.
  */
 import {
-  ApiError,
   FunctionCallingConfigMode,
   GoogleGenAI,
   ThinkingLevel,
   type FunctionDeclaration,
   type GenerateContentResponse,
 } from "@google/genai";
-import { GEMINI_MODEL, GEMINI_THINKING_LEVEL } from "@/config";
+import { BACKUP_AFTER_MS, GEMINI_MODEL, GEMINI_THINKING_LEVEL } from "@/config";
+import { hedged } from "../hedge";
 import { sceneJsonSchema } from "../catalog";
-import { looseBlockSchema, simplifySchema } from "./schema";
+import { parseBlockProps, simplifySchema, stringPropsSchema } from "./schema";
 import {
   CANNOT_SCHEMA,
   CANNOT_VISUALIZE,
@@ -26,18 +26,18 @@ import {
 } from "./types";
 
 /**
- * How much of the scene schema we send. Starts with the full (simplified) one; if Gemini
- * refuses it as an invalid schema we drop to loose block props for the rest of this process.
+ * Block props travel as a JSON string (stringPropsSchema). With every block's props schema
+ * spelled out, Gemini refuses the tool from about 11 blocks ("too many states for serving"),
+ * and the versions it still takes made it think 4× longer (measured Dec 2026: ~17 s instead
+ * of ~5 s). The catalog in the prompt describes the props; validateScene checks them.
  */
-type SchemaLevel = "simple" | "loose";
-
-function declarations(level: SchemaLevel): FunctionDeclaration[] {
+function declarations(): FunctionDeclaration[] {
   const simple = simplifySchema(sceneJsonSchema()) as Record<string, unknown>;
   return [
     {
       name: CREATE_SCENE,
       description: "Build the interactive scene for the student's question. The arguments are the full scene spec.",
-      parametersJsonSchema: level === "simple" ? simple : looseBlockSchema(simple),
+      parametersJsonSchema: stringPropsSchema(simple),
     },
     {
       name: CANNOT_VISUALIZE,
@@ -46,15 +46,6 @@ function declarations(level: SchemaLevel): FunctionDeclaration[] {
       parametersJsonSchema: CANNOT_SCHEMA,
     },
   ];
-}
-
-/** A 400 that names the schema/tools (not the content) means our schema is the problem. */
-function isSchemaRejection(err: unknown): boolean {
-  return (
-    err instanceof ApiError &&
-    err.status === 400 &&
-    /schema|function_declarations|parameters|tools/i.test(err.message)
-  );
 }
 
 const THINKING: Record<typeof GEMINI_THINKING_LEVEL, ThinkingLevel> = {
@@ -81,7 +72,6 @@ export class GeminiProvider implements LLMProvider {
   readonly name = "gemini";
   readonly model: string;
   private client: GoogleGenAI | null = null;
-  private level: SchemaLevel = "simple";
 
   constructor(model = GEMINI_MODEL) {
     this.model = model;
@@ -98,18 +88,11 @@ export class GeminiProvider implements LLMProvider {
 
   async generateScene(input: ProviderInput): Promise<ProviderResult> {
     const started = Date.now();
-    let response;
-    try {
-      response = await this.call(input);
-    } catch (err) {
-      if (this.level === "simple" && isSchemaRejection(err)) {
-        console.warn(`[llm] gemini refused the scene schema (${(err as Error).message.slice(0, 200)}); sending loose block props from now on`);
-        this.level = "loose";
-        response = await this.call(input);
-      } else {
-        throw err;
-      }
-    }
+    const response = await hedged((signal) => this.call({ ...input, signal }), {
+      afterMs: BACKUP_AFTER_MS,
+      maxCalls: 3,
+      signal: input.signal,
+    });
 
     const meta = response.usageMetadata;
     const usage = {
@@ -133,7 +116,7 @@ export class GeminiProvider implements LLMProvider {
         usage,
       };
     }
-    return { kind: "scene", json: call.args ?? null, usage };
+    return { kind: "scene", json: parseBlockProps(call.args ?? null), usage };
   }
 
   private call(input: ProviderInput): Promise<GenerateContentResponse> {
@@ -142,7 +125,7 @@ export class GeminiProvider implements LLMProvider {
       contents: userMessage(input),
       config: {
         systemInstruction: input.system,
-        tools: [{ functionDeclarations: declarations(this.level) }],
+        tools: [{ functionDeclarations: declarations() }],
         toolConfig: { functionCallingConfig: { mode: FunctionCallingConfigMode.ANY } },
         thinkingConfig: { thinkingLevel: THINKING[GEMINI_THINKING_LEVEL] },
         // No temperature/topP/topK: ignored by Gemini 3.6+, rejected by later models.

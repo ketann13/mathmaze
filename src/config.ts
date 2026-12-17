@@ -84,3 +84,5 @@ export const DAILY_GENERATION_CAP = 300;
 export const PER_IP_HOURLY_CAP = 10;
 /** Whole budget for one question: both attempts together. */
 export const GENERATION_TIMEOUT_MS = 30_000;
+/** No reply after this long: send a backup request beside the first (src/lib/llm/hedge.ts). */
+export const BACKUP_AFTER_MS = 9_000;

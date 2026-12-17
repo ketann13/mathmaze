@@ -12,6 +12,11 @@ type Json = Record<string, unknown>;
  * maxItems (anyOf in examples). Not listed: oneOf, const, pattern, propertyNames.
  */
 const DROP = new Set(["$schema", "propertyNames", "default", "pattern", "$id"]);
+/**
+ * Length limits multiply the states Gemini must track: with 11 blocks it refuses the schema
+ * ("too many states for serving"). The prompt states them in words and validateScene enforces them.
+ */
+const LENGTHS = new Set(["minItems", "maxItems", "minLength", "maxLength"]);
 /** Bigger than any real bound: Zod's "safe integer" limits. */
 const HUGE = 1e15;
 
@@ -20,7 +25,7 @@ export function simplifySchema(node: unknown): unknown {
   if (!node || typeof node !== "object") return node;
   const out: Json = {};
   for (const [key, value] of Object.entries(node as Json)) {
-    if (DROP.has(key)) continue;
+    if (DROP.has(key) || (LENGTHS.has(key) && typeof value === "number")) continue;
     if (key === "oneOf") out.anyOf = simplifySchema(value);
     else if (key === "const") out.enum = [value];
     else if (key === "prefixItems" && Array.isArray(value)) {
@@ -38,17 +43,36 @@ export function simplifySchema(node: unknown): unknown {
   return out;
 }
 
-/** Last resort if even the simple schema is refused: `block.props` becomes any object (the prompt describes it). */
-export function looseBlockSchema(scene: Json): Json {
+/**
+ * `block.props` as a string holding a JSON object, so the schema stays small however many
+ * blocks there are. (A bare `object` doesn't work: Gemini then leaves the props out.)
+ * Read the answer back with parseBlockProps.
+ */
+export function stringPropsSchema(scene: Json): Json {
   const copy = structuredClone(scene) as Json;
   const props = copy.properties as Json;
+  const blocks = ((props.block as Json).anyOf ?? []) as { properties: { type: { enum: string[] } } }[];
   props.block = {
     type: "object",
     properties: {
-      type: { type: "string" },
-      props: { type: "object", description: "This block's props, as the catalog describes them." },
+      type: { type: "string", enum: blocks.flatMap((b) => b.properties.type.enum) },
+      props: {
+        type: "string",
+        description: "the chosen block's props: ONE JSON object written as a string, following that block's props schema in the catalog",
+      },
     },
     required: ["type", "props"],
   };
   return copy;
+}
+
+/** Turn string props back into an object. Unreadable JSON stays a string, for the validator to reject. */
+export function parseBlockProps(scene: unknown): unknown {
+  const block = (scene as { block?: { props?: unknown } } | null)?.block;
+  if (typeof block?.props !== "string") return scene;
+  try {
+    return { ...(scene as Json), block: { ...block, props: JSON.parse(block.props) } };
+  } catch {
+    return scene;
+  }
 }

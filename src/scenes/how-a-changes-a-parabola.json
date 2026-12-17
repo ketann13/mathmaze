@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "id": "how-a-changes-a-parabola",
+  "title": "What does a do in y = a·x²?",
+  "level": "highschool",
+  "block": {
+    "type": "function-plotter",
+    "props": {
+      "fn": "a*x^2",
+      "slider": {
+        "name": "a",
+        "min": -3,
+        "max": 3,
+        "step": 0.1,
+        "default": 1
+      },
+      "xRange": [
+        -4,
+        4
+      ],
+      "yRange": [
+        -6,
+        6
+      ],
+      "features": {},
+      "x0": {
+        "min": -4,
+        "max": 4,
+        "step": 0.1,
+        "default": 1
+      },
+      "h": {
+        "min": 0.01,
+        "max": 2,
+        "step": 0.01,
+        "default": 1
+      }
+    }
+  },
+  "predict": {
+    "question": "In y = a·x², what happens to the curve when a is negative?",
+    "options": [
+      "It slides down",
+      "It flips upside down",
+      "It gets wider"
+    ],
+    "correctIndex": 1,
+    "ifRight": "Yes! Let's see how a gets it there.",
+    "ifWrong": "Not quite. Watch one point on the curve as a changes."
+  },
+  "beats": [
+    {
+      "caption": "This is y = x², so a is {a}. The white dot sits at height {y0}.",
+      "actions": [
+        {
+          "kind": "highlight",
+          "target": "point"
+        }
+      ]
+    },
+    {
+      "caption": "a = 3: every point is 3 times as high, and the curve gets narrower. The dot is now at {y0}.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "a",
+          "to": 3,
+          "durationMs": 1600
+        }
+      ]
+    },
+    {
+      "caption": "a = 0.5: every height is cut in half, so the curve opens wider.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "a",
+          "to": 0.5,
+          "durationMs": 1600
+        }
+      ]
+    },
+    {
+      "caption": "a = 0: every height is gone. The curve is a flat line.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "a",
+          "to": 0,
+          "durationMs": 1200
+        }
+      ]
+    },
+    {
+      "caption": "a = −1: every height turns negative, so the curve flips upside down. a stretches it, and its sign flips it.",
+      "actions": [
+        {
+          "kind": "setParam",
+          "param": "a",
+          "to": -1,
+          "durationMs": 1400
+        }
+      ]
+    }
+  ],
+  "freePlay": {
+    "unlockedParams": [
+      "a",
+      "x0"
+    ],
+    "allowCustomExpression": true,
+    "challenge": "Find the a that makes the curve pass through x = 2 at height 2."
+  }
+}
